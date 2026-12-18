@@ -588,18 +588,21 @@ function demoNews(){ const t = Date.now(); return [
 /* ---------- Regenradar (RainViewer, letzte Stunde, Karte © Esri) ---------- */
 const RZ = 7;   // Zoomstufe (mehr erlaubt RainViewer kostenlos nicht)
 let rFrames = [], rIdx = 0, rTimer = null;
-function tileXY(lat, lon){ const n = Math.pow(2, RZ), r = lat * Math.PI / 180;
+const KZ = 8;   // Zoomstufe der Karte (Radar wird passend vergrößert)
+function tileXY(lat, lon, z){ const n = Math.pow(2, z), r = lat * Math.PI / 180;
   return [(lon + 180) / 360 * n, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n]; }
-function radarLayer(cls, url){
-  const g = $("rmap"), [fx, fy] = tileXY(CONFIG.lat, CONFIG.lon), cx = Math.floor(fx), cy = Math.floor(fy);
+function radarLayer(cls, url, z){
+  z = z || KZ;
+  const g = $("rmap"), [fx, fy] = tileXY(CONFIG.lat, CONFIG.lon, z), cx = Math.floor(fx), cy = Math.floor(fy);
   const lay = document.createElement("div"); lay.className = "lay " + cls;
   // so verschieben, dass der Ort genau in der Mitte liegt; Karte etwas vergrößert
-  const sc = Math.max(g.clientWidth, g.clientHeight) / 330;
+  // Ausschnitt ca. 100 km hoch (Tirschenreuth bis Straubing)
+  const sc = g.clientHeight / 250 * Math.pow(2, KZ - z);
   lay.style.transform = "scale(" + sc.toFixed(3) + ") translate(" + (-(fx - cx + 1) * 256) + "px," + (-(fy - cy + 1) * 256) + "px)";
   lay.style.transformOrigin = "0 0";
   let h = "";
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++)
-    h += '<img alt="" style="left:' + ((dx + 1) * 256) + "px;top:" + ((dy + 1) * 256) + 'px" src="' + url(cx + dx, cy + dy) + '">';
+    h += '<img alt="" style="left:' + ((dx + 1) * 256) + "px;top:" + ((dy + 1) * 256) + 'px" src="' + url(cx + dx, cy + dy, z) + '">';
   lay.innerHTML = h; return lay;
 }
 async function loadRadar(){
@@ -609,11 +612,11 @@ async function loadRadar(){
     const past = (j.radar && j.radar.past) || []; if (!past.length) throw 0;
     const g = $("rmap"); clearInterval(rTimer);
     g.innerHTML = "";
-    const esri = n => (x, y) => "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/" + n + "/MapServer/tile/" + RZ + "/" + y + "/" + x;
+    const esri = n => (x, y) => "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/" + n + "/MapServer/tile/" + KZ + "/" + y + "/" + x;
     g.appendChild(radarLayer("hl-d", esri("World_Dark_Gray_Base")));
     g.appendChild(radarLayer("hl-l", esri("World_Light_Gray_Base")));
     rFrames = past.slice(-7).map(f => {
-      const l = radarLayer("rad", (x, y) => j.host + f.path + "/256/" + RZ + "/" + x + "/" + y + "/2/1_0.png");
+      const l = radarLayer("rad", (x, y) => j.host + f.path + "/256/" + RZ + "/" + x + "/" + y + "/2/1_0.png", RZ);
       g.appendChild(l); return { el: l, time: new Date(f.time * 1000) };
     });
     g.appendChild(radarLayer("lab hl-d", esri("World_Dark_Gray_Reference")));
