@@ -123,6 +123,7 @@ h2 svg{width:1.2vw;height:1.2vw}
 
 #status{position:fixed;right:1.2vw;bottom:.7vw;font-size:.7vw;color:var(--red3)}
 .night #app{opacity:.45}
+#fs{position:fixed;left:50%;bottom:1.2vw;transform:translateX(-50%);font-size:1vw;color:var(--red2);border:1.5px solid var(--line);border-radius:3vw;padding:.5vw 1.2vw;transition:opacity 1s}
 @media (prefers-reduced-motion:reduce){#app{transition:none}}
 </style>
 </head>
@@ -182,6 +183,7 @@ h2 svg{width:1.2vw;height:1.2vw}
   </section>
 </main>
 <div id="status"></div>
+<div id="fs">OK auf der Fernbedienung drücken für Vollbild</div>
 
 <script>
 {
@@ -552,6 +554,14 @@ loadCalendar(); setInterval(loadCalendar, 5 * 6e4);
 loadLive(); setInterval(loadLive, 20 * 1000);
 if (DEMO) { renderNow({ title: "Blinding Lights", artist: "The Weeknd", playing: true, progress: 95000, duration: 200000 }); }
 setInterval(shift, 2 * 6e4);
+// Vollbild: OK-Taste / Enter oder Klick
+function full(){ const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
+  if (!document.fullscreenElement && !document.webkitFullscreenElement && f) { try { const r = f.call(d); if (r && r.catch) r.catch(() => {}); } catch(e){} } }
+addEventListener("keydown", e => { if (e.key === "Enter" || e.keyCode === 13) full(); });
+addEventListener("click", full);
+const fsHint = () => { const on = !!(document.fullscreenElement || document.webkitFullscreenElement); $("fs").style.opacity = on ? 0 : 1; };
+document.addEventListener("fullscreenchange", fsHint); document.addEventListener("webkitfullscreenchange", fsHint);
+setTimeout(() => { $("fs").style.opacity = 0; }, 20000);
 setInterval(() => { renderHoliday(); renderQuote(); }, 30 * 6e4);
 setTimeout(() => location.reload(), 6 * 36e5);  // alle 6 Std. neu laden (holt Updates)
 }
