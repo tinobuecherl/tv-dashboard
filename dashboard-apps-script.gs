@@ -39,7 +39,17 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.key !== SCHLUESSEL) return json({ fehler: 'falscher Schlüssel' });
   if (p.was === 'live') return json({ nowPlaying: sicher(spotifyJetzt) });
-  return json({ events: termine(), strava: sicher(stravaTrainings), spotify: sicher(spotifyPlaylists) });
+  return json({ events: termine(), strava: sicher(stravaTrainings), spotify: sicher(spotifyPlaylists), news: sicher(nachrichten) });
+}
+
+/* ---------- Nachrichten (tagesschau), falls der TV sie nicht direkt laden kann ---------- */
+function nachrichten() {
+  const cache = CacheService.getScriptCache(), c = cache.get('news');
+  if (c) return JSON.parse(c);
+  const j = JSON.parse(UrlFetchApp.fetch('https://www.tagesschau.de/api2u/homepage/').getContentText());
+  const l = (j.news || []).filter(n => n.title).slice(0, 8).map(n => ({ title: n.title, topline: n.topline || '', date: n.date }));
+  cache.put('news', JSON.stringify(l), 900);
+  return l;
 }
 
 function sicher(f) { try { return f(); } catch (x) { console.log(x); return null; } }

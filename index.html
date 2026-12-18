@@ -35,7 +35,7 @@ body.nocur,body.nocur *{cursor:none!important}
 /* leichtes rotes Leuchten im Hintergrund */
 #app{position:relative;height:100vh;padding:2.4vw 2.6vw;display:grid;gap:var(--gap);
   grid-template-columns:1fr 1fr 1fr 1.05fr;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr);
-  grid-template-areas:"clock clock clock cal" "now week strava cal" "hours hours spot extra";
+  grid-template-areas:"clock clock clock cal" "now week strava cal" "hours radar spot extra";
   transition:transform 4s ease,opacity 2s ease}
 .card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);
   padding:1.5vw 1.7vw;overflow:hidden;position:relative}
@@ -54,11 +54,11 @@ h2 svg{width:1.2vw;height:1.2vw}
 /* Wetter jetzt */
 #now{grid-area:now;display:flex;flex-direction:column}
 #now .main{display:flex;align-items:center;gap:1vw;margin-top:.2vw}
-#now .t{font-family:"Antonio","Barlow Condensed",sans-serif;font-size:6.4vw;font-weight:700;line-height:1;letter-spacing:-.03em}
-#now .big svg{width:5vw;height:5vw}
-#now .desc{font-size:1.5vw;font-weight:500;margin-top:.6vw}
-#now .hl{font-size:1.2vw;color:var(--red2);margin-top:.2vw}
-#now .meta{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:.6vw;padding-top:1vw;border-top:1px solid var(--line)}
+#now .t{font-family:"Antonio","Barlow Condensed",sans-serif;font-size:4.8vw;font-weight:700;line-height:1;letter-spacing:-.03em}
+#now .big svg{width:4.2vw;height:4.2vw}
+#now .desc{font-size:1.5vw;font-weight:500;margin-top:.3vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#now .hl{font-size:1.2vw;font-weight:400;color:var(--red2);margin-left:.5vw;white-space:nowrap}
+#now .meta{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:.5vw .6vw;padding-top:.7vw;border-top:1px solid var(--line)}
 .kv span{display:block;font-size:.85vw;color:var(--red2)}
 .kv b{font-size:1.3vw;font-weight:500;display:block}
 .kv em{display:block;font-style:normal;margin-top:.15vw;font-size:.95vw;color:var(--red2)}
@@ -75,7 +75,7 @@ h2 svg{width:1.2vw;height:1.2vw}
 
 /* Stunden */
 #hours{grid-area:hours;display:flex;flex-direction:column}
-#hrow{flex:1;align-items:center;display:grid;grid-template-columns:repeat(8,1fr);gap:.4vw;text-align:center}
+#hrow{flex:1;align-items:center;display:grid;grid-template-columns:repeat(5,1fr);gap:.3vw;text-align:center}
 .h{display:flex;flex-direction:column;align-items:center;gap:.7vw;font-size:1.6vw;font-weight:500}
 .h small{font-size:1vw;font-weight:400;color:var(--red2)}
 .h svg{width:2.7vw;height:2.7vw}
@@ -123,11 +123,31 @@ h2 svg{width:1.2vw;height:1.2vw}
 .pl{display:flex;justify-content:space-between;gap:.8vw;padding:.42vw 0;font-size:1.05vw;font-weight:600}
 .pl span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl span:last-child{color:var(--red2);font-weight:400;white-space:nowrap}
-#extra{grid-area:extra;display:grid;grid-template-columns:1fr 1fr;gap:.9vw 1.2vw}
+#extra{grid-area:extra;display:flex;flex-direction:column}
 #extra .kv b{font-size:1.2vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#quote{grid-column:1/-1;border-top:1px solid var(--line);padding-top:.8vw;font-size:1.05vw;line-height:1.4;font-style:italic;color:var(--red2)}
-#quote b{font-style:normal;font-weight:500;color:var(--red3);display:block;margin-top:.3vw;font-size:.85vw}
 
+/* Nachrichten */
+#news{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+#news h2{margin-bottom:.5vw}
+#nlist{flex:1;min-height:0;overflow:hidden}
+.nw{padding:.35vw 0;border-bottom:1px solid var(--line)}
+.nw:last-child{border-bottom:0}
+.nw small{display:block;font-size:.8vw;color:var(--red2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nw b{display:block;font-size:1.05vw;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* Regenradar */
+#radar{grid-area:radar;display:flex;flex-direction:column}
+#radar h2 .rt{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
+#rmap{flex:1;position:relative;overflow:hidden;border-radius:1.2vw;background:var(--t06)}
+#rmap .lay{position:absolute;left:50%;top:50%}
+#rmap img{position:absolute;width:256px;height:256px;display:block}
+#rmap .base{filter:grayscale(1) brightness(1.6) contrast(1.1)}
+.light #rmap .base{filter:grayscale(1) invert(1) brightness(1.05)}
+#rmap .rad{visibility:hidden;filter:grayscale(1) sepia(1) saturate(22) hue-rotate(-38deg) brightness(1.1);opacity:.9}
+#rmap .rad.on{visibility:visible}
+#rmap .dot{position:absolute;left:50%;top:50%;width:.8vw;height:.8vw;margin:-.4vw 0 0 -.4vw;border-radius:50%;background:var(--acc);box-shadow:0 0 0 .3vw var(--bg)}
+#rmap .lbl{position:absolute;left:50%;top:50%;margin:.6vw 0 0 .8vw;font-size:.85vw;font-weight:600;color:var(--red);text-shadow:0 0 .3vw var(--bg),0 0 .3vw var(--bg)}
+#rmap .src{position:absolute;right:.6vw;bottom:.4vw;font-size:.6vw;color:var(--red3)}
+#rmap .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1vw;color:var(--red2)}
 #status{position:fixed;right:1.2vw;bottom:.7vw;font-size:.7vw;color:var(--red3)}
 .night #app{opacity:.45}
 #mode{position:fixed;left:50%;top:1.2vw;transform:translateX(-50%);font-size:1.1vw;font-weight:600;color:var(--red);background:var(--bg);border:1.5px solid var(--line);border-radius:3vw;padding:.5vw 1.4vw;opacity:0;transition:opacity .6s;z-index:5}
@@ -145,12 +165,14 @@ h2 svg{width:1.2vw;height:1.2vw}
   <section id="now" class="card">
     <h2><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="place">Wetter</span></h2>
     <div class="main"><div class="big" id="nowIcon"></div><div class="t" id="nowT">--°</div></div>
-    <div class="desc" id="nowDesc">Wetter wird geladen …</div>
-    <div class="hl" id="nowHL">&nbsp;</div>
+    <div class="desc"><span id="nowDesc">Wetter wird geladen …</span> <span class="hl" id="nowHL"></span></div>
     <div class="meta">
       <div class="kv"><span>Gefühlt</span><b id="feel">–</b></div>
       <div class="kv"><span>Wind</span><b id="wind">–</b></div>
       <div class="kv"><span>Feuchte</span><b id="hum">–</b></div>
+      <div class="kv"><span>Aufgang</span><b id="rise">–</b></div>
+      <div class="kv"><span>Untergang</span><b id="set">–</b></div>
+      <div class="kv"><span>Hell</span><b id="dlen">–</b></div>
     </div>
   </section>
 
@@ -162,6 +184,11 @@ h2 svg{width:1.2vw;height:1.2vw}
   <section id="hours" class="card">
     <h2><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Die nächsten Stunden</h2>
     <div id="hrow"></div>
+  </section>
+
+  <section id="radar" class="card">
+    <h2><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></svg>Regenradar<span class="rt" id="rtime"></span></h2>
+    <div id="rmap"><div class="msg" id="rmsg">Radar wird geladen …</div></div>
   </section>
 
   <section id="cal" class="card">
@@ -184,11 +211,8 @@ h2 svg{width:1.2vw;height:1.2vw}
   </section>
 
   <section id="extra" class="card">
-    <div class="kv"><span>Sonnenaufgang</span><b id="rise">–</b></div>
-    <div class="kv"><span>Sonnenuntergang</span><b id="set">–</b></div>
-    <div class="kv" style="grid-column:1/-1"><span>Nächster Feiertag</span><b id="hol">–</b></div>
-    <div id="quote"></div>
-  </section>
+    <div id="news"><h2><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>Nachrichten · tagesschau</h2><div id="nlist"><div class="empty">Nachrichten werden geladen …</div></div></div>
+      </section>
 </main>
 <div id="status"></div>
 <div id="fs">OK drücken für Vollbild · danach OK = Hell / Dunkel</div>
@@ -248,7 +272,7 @@ function tick(){
   const d = new Date();
   $("time").textContent = hm(d);
   $("date").innerHTML = '<div class="d">' + WD[d.getDay()] + ", " + d.getDate() + ". " + MO[d.getMonth()] +
-    '</div><div class="m">Kalenderwoche ' + kw(d) + " · " + d.getFullYear() + "</div>";
+    '</div><div class="m">Kalenderwoche ' + kw(d) + " · " + d.getFullYear() + (HOL ? " · " + HOL : "") + "</div>";
   const n = CONFIG.nachtmodus, h = d.getHours();
   document.body.classList.toggle("night", !!n && (n.von > n.bis ? (h >= n.von || h < n.bis) : (h >= n.von && h < n.bis)));
   applyMode(d);
@@ -352,7 +376,7 @@ function renderWeather(w, name){
   // Stunden: ab jetzt, 12 Stück
   const now = Date.now(), H = w.hourly;
   let i0 = H.time.findIndex(t => new Date(t).getTime() > now - 36e5); if (i0 < 0) i0 = 0;
-  $("hrow").innerHTML = H.time.slice(i0, i0 + 8).map((t, k) => {
+  $("hrow").innerHTML = H.time.slice(i0, i0 + 5).map((t, k) => {
     const i = i0 + k, [, a, b] = wmo(H.weather_code[i]), pp = H.precipitation_probability[i];
     return '<div class="h"><small>' + (k === 0 ? "Jetzt" : pad(new Date(t).getHours()) + " Uhr") + "</small>" +
       icon(H.is_day[i] ? a : b) + '<span class="p">' + (pp >= 20 ? pp + " %" : "") + "</span><b>" + Math.round(H.temperature_2m[i]) + "°</b></div>";
@@ -368,8 +392,8 @@ function renderWeather(w, name){
 
   const r = new Date(d.sunrise[0]), s = new Date(d.sunset[0]), len = (s - r) / 6e4;
   SONNE = { r: r, s: s }; applyMode();
-  $("rise").innerHTML = hm(r) + " Uhr<em>" + Math.floor(len / 60) + " Std. " + Math.round(len % 60) + " Min. hell</em>";
-  $("set").textContent = hm(s) + " Uhr";
+  $("rise").textContent = hm(r); $("dlen").textContent = Math.floor(len / 60) + ":" + pad(Math.round(len % 60)) + " h";
+  $("set").textContent = hm(s);
 }
 
 /* ---------- Kalender ---------- */
@@ -379,7 +403,7 @@ async function loadCalendar(){
     if (CONFIG.kalenderUrl && !DEMO) {
       const data = await (await fetch(CONFIG.kalenderUrl)).json();
       const list = Array.isArray(data) ? data : (data.events || []);
-      if (!Array.isArray(data)) { renderStrava(data.strava, data.strava ? "" : "Strava noch nicht verbunden"); renderSpotify(data.spotify); }
+      if (!Array.isArray(data)) { renderStrava(data.strava, data.strava ? "" : "Strava noch nicht verbunden"); renderSpotify(data.spotify); if (data.news && data.news.length) { newsVomSkript = data.news; if (!newsDirekt) renderNews(data.news); } }
       evs = list.map(e => ({ title: e.title, start: new Date(e.start), end: new Date(e.end), allDay: e.allDay, color: e.color }));
     } else if (CONFIG.icsUrl && !DEMO) {
       evs = parseICS(await (await fetch(CONFIG.corsProxy + encodeURIComponent(CONFIG.icsUrl))).text());
@@ -525,31 +549,79 @@ function holidays(y){
   if (has("SN")) { const d = new Date(y,10,22); while (d.getDay() !== 3) d.setDate(d.getDate()-1); list.push(["Buß- und Bettag", d]); }
   return list;
 }
+let HOL = "";
 function renderHoliday(){
   const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const all = [...holidays(now.getFullYear()), ...holidays(now.getFullYear() + 1)].filter(h => h[1] >= t0).sort((a, b) => a[1] - b[1]);
   const [n, d] = all[0], days = Math.round((d - t0) / 864e5);
-  $("hol").innerHTML = esc(n) + "<em>" + (days === 0 ? "heute" : days === 1 ? "morgen" : "in " + days + " Tagen") + "</em>";
+  HOL = esc(n) + " " + (days === 0 ? "heute" : days === 1 ? "morgen" : "in " + days + " Tagen"); tick();
 }
 
-/* ---------- Spruch des Tages ---------- */
-const QUOTES = [
-  ["Einfachheit ist die höchste Stufe der Vollendung.", "Leonardo da Vinci"],
-  ["Der beste Weg, die Zukunft vorauszusagen, ist, sie zu gestalten.", "Peter Drucker"],
-  ["Design ist nicht nur, wie es aussieht. Design ist, wie es funktioniert.", "Steve Jobs"],
-  ["Wer immer tut, was er schon kann, bleibt immer das, was er schon ist.", "Henry Ford"],
-  ["Auch aus Steinen, die einem in den Weg gelegt werden, kann man Schönes bauen.", "Johann Wolfgang von Goethe"],
-  ["Es ist nicht wenig Zeit, die wir haben, sondern es ist viel Zeit, die wir nicht nutzen.", "Seneca"],
-  ["Phantasie ist wichtiger als Wissen, denn Wissen ist begrenzt.", "Albert Einstein"],
-  ["Das Glück deines Lebens hängt von der Beschaffenheit deiner Gedanken ab.", "Marc Aurel"],
-  ["Man muss das Unmögliche versuchen, um das Mögliche zu erreichen.", "Hermann Hesse"],
-  ["Wer kämpft, kann verlieren. Wer nicht kämpft, hat schon verloren.", "Bertolt Brecht"],
-  ["Mut steht am Anfang des Handelns, Glück am Ende.", "Demokrit"],
-  ["In der Ruhe liegt die Kraft.", "Konfuzius"],
-];
-function renderQuote(){
-  const d = new Date(), n = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5), [t, a] = QUOTES[n % QUOTES.length];
-  $("quote").innerHTML = "„" + esc(t) + "“<b>" + esc(a) + "</b>";
+/* ---------- Nachrichten (tagesschau) ---------- */
+let newsDirekt = false, newsVomSkript = null;
+function renderNews(list){
+  const el = $("nlist");
+  if (!list || !list.length) { el.innerHTML = '<div class="empty">Keine Nachrichten</div>'; return; }
+  el.innerHTML = list.slice(0, 6).map(n => '<div class="nw"><small>' + esc(n.topline || "") +
+    (n.date ? " · " + hm(new Date(n.date)) : "") + "</small><b>" + esc(n.title) + "</b></div>").join("");
+  // was nicht ganz reinpasst, ausblenden
+  const max = el.getBoundingClientRect().bottom;
+  [...el.children].forEach(c => { c.style.display = c.getBoundingClientRect().bottom > max + 1 ? "none" : ""; });
+}
+async function loadNews(){
+  if (DEMO) { renderNews(demoNews()); return; }
+  try {
+    const j = await (await fetch("https://www.tagesschau.de/api2u/homepage/", { cache: "no-store" })).json();
+    const l = (j.news || []).filter(n => n.title).map(n => ({ title: n.title, topline: n.topline, date: n.date }));
+    if (!l.length) throw 0;
+    newsDirekt = true; renderNews(l);
+  } catch(e){ newsDirekt = false; if (newsVomSkript) renderNews(newsVomSkript); else $("nlist").innerHTML = '<div class="empty">Nachrichten gerade nicht erreichbar</div>'; }
+}
+function demoNews(){ const t = Date.now(); return [
+  { topline: "Wetter", title: "Glatteis in Ostbayern: Polizei warnt vor rutschigen Straßen", date: new Date(t - 9e5) },
+  { topline: "Bundestag", title: "Haushalt für das kommende Jahr beschlossen", date: new Date(t - 36e5) },
+  { topline: "Fußball", title: "Bayern gewinnt Topspiel und baut Vorsprung aus", date: new Date(t - 72e5) },
+  { topline: "Weihnachten", title: "Bahn rechnet mit vollen Zügen an den Feiertagen", date: new Date(t - 1e7) }]; }
+
+/* ---------- Regenradar (RainViewer, letzte Stunde, Karte © OpenStreetMap/CARTO) ---------- */
+const RZ = 7;   // Zoomstufe (mehr erlaubt RainViewer kostenlos nicht)
+let rFrames = [], rIdx = 0, rTimer = null;
+function tileXY(lat, lon){ const n = Math.pow(2, RZ), r = lat * Math.PI / 180;
+  return [(lon + 180) / 360 * n, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n]; }
+function radarLayer(cls, url){
+  const g = $("rmap"), [fx, fy] = tileXY(CONFIG.lat, CONFIG.lon), cx = Math.floor(fx), cy = Math.floor(fy);
+  const lay = document.createElement("div"); lay.className = "lay " + cls;
+  // so verschieben, dass der Ort genau in der Mitte liegt; Karte etwas vergrößert
+  const sc = Math.max(g.clientWidth, g.clientHeight) / 400;
+  lay.style.transform = "scale(" + sc.toFixed(3) + ") translate(" + (-(fx - cx + 1) * 256) + "px," + (-(fy - cy + 1) * 256) + "px)";
+  lay.style.transformOrigin = "0 0";
+  let h = "";
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++)
+    h += '<img alt="" style="left:' + ((dx + 1) * 256) + "px;top:" + ((dy + 1) * 256) + 'px" src="' + url(cx + dx, cy + dy) + '">';
+  lay.innerHTML = h; return lay;
+}
+async function loadRadar(){
+  if (CONFIG.lat == null) return;
+  try {
+    const j = await (await fetch("https://api.rainviewer.com/public/weather-maps.json", { cache: "no-store" })).json();
+    const past = (j.radar && j.radar.past) || []; if (!past.length) throw 0;
+    const g = $("rmap"); clearInterval(rTimer);
+    g.innerHTML = "";
+    g.appendChild(radarLayer("base", (x, y) => "https://" + "abcd"[(x + y) % 4] + ".basemaps.cartocdn.com/dark_nolabels/" + RZ + "/" + x + "/" + y + ".png"));
+    rFrames = past.slice(-7).map(f => {
+      const l = radarLayer("rad", (x, y) => j.host + f.path + "/256/" + RZ + "/" + x + "/" + y + "/2/1_0.png");
+      g.appendChild(l); return { el: l, time: new Date(f.time * 1000) };
+    });
+    g.insertAdjacentHTML("beforeend", '<div class="dot"></div><div class="lbl">' + esc(CONFIG.ort) + '</div><div class="src">RainViewer · © OpenStreetMap, CARTO</div>');
+    rIdx = 0; const step = () => {
+      rFrames.forEach((f, i) => f.el.classList.toggle("on", i === rIdx));
+      $("rtime").textContent = hm(rFrames[rIdx].time) + " Uhr";
+      rIdx = (rIdx + 1) % rFrames.length;
+    };
+    step();
+    // letzte Aufnahme länger stehen lassen
+    rTimer = setInterval(() => { if (rIdx === 0 && !rFrames.pause) { rFrames.pause = 1; return; } rFrames.pause = 0; step(); }, 800);
+  } catch(e){ const m = $("rmsg"); if (m) m.textContent = "Radar gerade nicht erreichbar"; }
 }
 
 /* ---------- Beispieldaten ---------- */
@@ -600,8 +672,10 @@ async function start(){
 }
 tick(); setInterval(tick, 1000);
 if (window.ResizeObserver) { const calRO = new ResizeObserver(() => fitEvents()); calRO.observe($("cal")); }
-renderHoliday(); renderQuote();
+renderHoliday();
 loadWeather(); setInterval(loadWeather, 15 * 6e4);
+loadRadar(); setInterval(loadRadar, 10 * 6e4);
+loadNews(); setInterval(loadNews, 15 * 6e4);
 start();
 if (DEMO) { renderNow({ title: "Blinding Lights", artist: "The Weeknd", playing: true, progress: 95000, duration: 200000 }); }
 setInterval(shift, 2 * 6e4);
@@ -638,7 +712,7 @@ addEventListener("keydown", e => {
 const fsHint = () => { const on = !!(document.fullscreenElement || document.webkitFullscreenElement); $("fs").style.opacity = on ? 0 : 1; };
 document.addEventListener("fullscreenchange", fsHint); document.addEventListener("webkitfullscreenchange", fsHint);
 setTimeout(() => { $("fs").style.opacity = 0; }, 20000);
-setInterval(() => { renderHoliday(); renderQuote(); }, 30 * 6e4);
+setInterval(renderHoliday, 30 * 6e4);
 setTimeout(() => location.reload(), 6 * 36e5);  // alle 6 Std. neu laden (holt Updates)
 }
 </script>
