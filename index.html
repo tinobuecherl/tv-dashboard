@@ -140,13 +140,15 @@ h2 svg{width:1.2vw;height:1.2vw}
 #rmap{flex:1;position:relative;overflow:hidden;border-radius:1.2vw;background:var(--t06)}
 #rmap .lay{position:absolute;left:50%;top:50%}
 #rmap img{position:absolute;width:256px;height:256px;display:block}
-#rmap .base{filter:grayscale(1) brightness(1.6) contrast(1.1)}
-.light #rmap .base{filter:grayscale(1) invert(1) brightness(1.05)}
+#rmap .hl-l{display:none}
+.light #rmap .hl-d{display:none}
+.light #rmap .hl-l{display:block}
+#rmap .lab{z-index:2}
 #rmap .rad{visibility:hidden;filter:grayscale(1) sepia(1) saturate(22) hue-rotate(-38deg) brightness(1.1);opacity:.9}
 #rmap .rad.on{visibility:visible}
-#rmap .dot{position:absolute;left:50%;top:50%;width:.8vw;height:.8vw;margin:-.4vw 0 0 -.4vw;border-radius:50%;background:var(--acc);box-shadow:0 0 0 .3vw var(--bg)}
-#rmap .lbl{position:absolute;left:50%;top:50%;margin:.6vw 0 0 .8vw;font-size:.85vw;font-weight:600;color:var(--red);text-shadow:0 0 .3vw var(--bg),0 0 .3vw var(--bg)}
-#rmap .src{position:absolute;right:.6vw;bottom:.4vw;font-size:.6vw;color:var(--red3)}
+#rmap .dot{z-index:3;position:absolute;left:50%;top:50%;width:.8vw;height:.8vw;margin:-.4vw 0 0 -.4vw;border-radius:50%;background:var(--acc);box-shadow:0 0 0 .3vw var(--bg)}
+#rmap .lbl{z-index:3;position:absolute;left:50%;top:50%;margin:.6vw 0 0 .8vw;font-size:.85vw;font-weight:600;color:var(--red);text-shadow:0 0 .3vw var(--bg),0 0 .3vw var(--bg)}
+#rmap .src{z-index:3;position:absolute;right:.6vw;bottom:.4vw;font-size:.6vw;color:var(--red3)}
 #rmap .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1vw;color:var(--red2)}
 #status{position:fixed;right:1.2vw;bottom:.7vw;font-size:.7vw;color:var(--red3)}
 .night #app{opacity:.45}
@@ -583,7 +585,7 @@ function demoNews(){ const t = Date.now(); return [
   { topline: "Fußball", title: "Bayern gewinnt Topspiel und baut Vorsprung aus", date: new Date(t - 72e5) },
   { topline: "Weihnachten", title: "Bahn rechnet mit vollen Zügen an den Feiertagen", date: new Date(t - 1e7) }]; }
 
-/* ---------- Regenradar (RainViewer, letzte Stunde, Karte © OpenStreetMap/CARTO) ---------- */
+/* ---------- Regenradar (RainViewer, letzte Stunde, Karte © Esri) ---------- */
 const RZ = 7;   // Zoomstufe (mehr erlaubt RainViewer kostenlos nicht)
 let rFrames = [], rIdx = 0, rTimer = null;
 function tileXY(lat, lon){ const n = Math.pow(2, RZ), r = lat * Math.PI / 180;
@@ -592,7 +594,7 @@ function radarLayer(cls, url){
   const g = $("rmap"), [fx, fy] = tileXY(CONFIG.lat, CONFIG.lon), cx = Math.floor(fx), cy = Math.floor(fy);
   const lay = document.createElement("div"); lay.className = "lay " + cls;
   // so verschieben, dass der Ort genau in der Mitte liegt; Karte etwas vergrößert
-  const sc = Math.max(g.clientWidth, g.clientHeight) / 400;
+  const sc = Math.max(g.clientWidth, g.clientHeight) / 330;
   lay.style.transform = "scale(" + sc.toFixed(3) + ") translate(" + (-(fx - cx + 1) * 256) + "px," + (-(fy - cy + 1) * 256) + "px)";
   lay.style.transformOrigin = "0 0";
   let h = "";
@@ -607,12 +609,16 @@ async function loadRadar(){
     const past = (j.radar && j.radar.past) || []; if (!past.length) throw 0;
     const g = $("rmap"); clearInterval(rTimer);
     g.innerHTML = "";
-    g.appendChild(radarLayer("base", (x, y) => "https://" + "abcd"[(x + y) % 4] + ".basemaps.cartocdn.com/dark_nolabels/" + RZ + "/" + x + "/" + y + ".png"));
+    const esri = n => (x, y) => "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/" + n + "/MapServer/tile/" + RZ + "/" + y + "/" + x;
+    g.appendChild(radarLayer("hl-d", esri("World_Dark_Gray_Base")));
+    g.appendChild(radarLayer("hl-l", esri("World_Light_Gray_Base")));
     rFrames = past.slice(-7).map(f => {
       const l = radarLayer("rad", (x, y) => j.host + f.path + "/256/" + RZ + "/" + x + "/" + y + "/2/1_0.png");
       g.appendChild(l); return { el: l, time: new Date(f.time * 1000) };
     });
-    g.insertAdjacentHTML("beforeend", '<div class="dot"></div><div class="lbl">' + esc(CONFIG.ort) + '</div><div class="src">RainViewer · © OpenStreetMap, CARTO</div>');
+    g.appendChild(radarLayer("lab hl-d", esri("World_Dark_Gray_Reference")));
+    g.appendChild(radarLayer("lab hl-l", esri("World_Light_Gray_Reference")));
+    g.insertAdjacentHTML("beforeend", '<div class="dot"></div><div class="lbl">' + esc(CONFIG.ort) + '</div><div class="src">RainViewer · Karte © Esri</div>');
     rIdx = 0; const step = () => {
       rFrames.forEach((f, i) => f.el.classList.toggle("on", i === rIdx));
       $("rtime").textContent = hm(rFrames[rIdx].time) + " Uhr";
