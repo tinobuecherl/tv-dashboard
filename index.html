@@ -23,7 +23,7 @@
   color-scheme:dark;
 }
 /* heller Modus: weißer Hintergrund, schwarze Schrift, rote Akzente */
-body.light{--bg:#fff;--card:#fff;--line:rgba(0,0,0,.16);--red:#000;--red2:rgba(0,0,0,.6);--red3:rgba(0,0,0,.3);
+body.light{--bg:#fff;--card:#fff;--line:rgba(0,0,0,.16);--red:#000;--red2:rgba(0,0,0,.85);--red3:rgba(0,0,0,.6);
   --t06:rgba(0,0,0,.045);--t12:rgba(0,0,0,.1);--t16:rgba(245,10,10,.12);color-scheme:light}
 body{transition:background-color 1.5s ease,color 1.5s ease}
 *{box-sizing:border-box;min-width:0}
@@ -31,6 +31,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--red);overflow:hidden;
   font-family:"Barlow","SF Pro Rounded",ui-rounded,-apple-system,"Helvetica Neue",Arial,sans-serif;
   -webkit-font-smoothing:antialiased}
+body.nocur,body.nocur *{cursor:none!important}
 /* leichtes rotes Leuchten im Hintergrund */
 #app{position:relative;height:100vh;padding:2.4vw 2.6vw;display:grid;gap:var(--gap);
   grid-template-columns:1fr 1fr 1fr 1.05fr;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr);
@@ -190,7 +191,7 @@ h2 svg{width:1.2vw;height:1.2vw}
   </section>
 </main>
 <div id="status"></div>
-<div id="fs">OK auf der Fernbedienung drücken für Vollbild</div>
+<div id="fs">OK drücken für Vollbild · danach OK = Hell / Dunkel</div>
 <div id="mode"></div>
 
 <script>
@@ -604,26 +605,35 @@ loadWeather(); setInterval(loadWeather, 15 * 6e4);
 start();
 if (DEMO) { renderNow({ title: "Blinding Lights", artist: "The Weeknd", playing: true, progress: 95000, duration: 200000 }); }
 setInterval(shift, 2 * 6e4);
-// Vollbild: OK-Taste / Enter oder Klick
-function full(){ const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
+// Vollbild: OK-Taste / Enter oder Klick. Im Vollbild schaltet OK den Modus um.
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+let lastMode = 0;
+function naechsterModus(){ const t = Date.now(); if (t - lastMode < 1000) return; lastMode = t;
+  setMode(MODI[(MODI.indexOf(modus) + 1) % 3], true); }
+// Mauszeiger nach 3 Sek. ohne Bewegung ausblenden
+let curT; const curHide = () => { document.body.classList.add("nocur"); };
+addEventListener("mousemove", () => { document.body.classList.remove("nocur"); clearTimeout(curT); curT = setTimeout(curHide, 3000); });
+curT = setTimeout(curHide, 3000);
+function full(){ if (!isFull()) lastMode = Date.now(); const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
   if (!document.fullscreenElement && !document.webkitFullscreenElement && f) { try { const r = f.call(d); if (r && r.catch) r.catch(() => {}); } catch(e){} } }
 addEventListener("keydown", e => {
-  if (e.key === "Enter" || e.keyCode === 13) full();
+  if (e.key === "Enter" || e.keyCode === 13) { if (isFull()) naechsterModus(); else full(); }
   // Pfeil hoch/runter: Automatisch → Hell → Dunkel
   const k = e.keyCode, dir = (e.key === "ArrowUp" || k === 38) ? 1 : (e.key === "ArrowDown" || k === 40) ? -1 : 0;
   if (dir) { e.preventDefault(); setMode(MODI[(MODI.indexOf(modus) + dir + 3) % 3], true); }
 });
 { const pm = new URLSearchParams(location.search).get("modus"); if (pm) setMode(pm, true); }
 addEventListener("click", e => {
-  full();
+  const warFull = isFull(); full();
+  if (warFull && !(e.target.closest && e.target.closest("#time, #date"))) naechsterModus();
   // Klick auf die Uhr: Automatisch → Hell → Dunkel (Pfeiltasten nimmt der TV-Browser oft selbst)
-  if (e.target.closest && e.target.closest("#time, #date")) setMode(MODI[(MODI.indexOf(modus) + 1) % 3], true);
+  if (e.target.closest && e.target.closest("#time, #date")) naechsterModus();
 });
 // Farbtasten / Zifferntasten der Fernbedienung, falls der Browser sie durchreicht
 addEventListener("keydown", e => {
   const k = e.key || "";
   if (/^(ColorF0Red|ColorF1Green|ColorF2Yellow|ColorF3Blue|1|2|3)$/.test(k) || [403,404,405,406,49,50,51].indexOf(e.keyCode) >= 0)
-    setMode(MODI[(MODI.indexOf(modus) + 1) % 3], true);
+    naechsterModus();
 });
 const fsHint = () => { const on = !!(document.fullscreenElement || document.webkitFullscreenElement); $("fs").style.opacity = on ? 0 : 1; };
 document.addEventListener("fullscreenchange", fsHint); document.addEventListener("webkitfullscreenchange", fsHint);
