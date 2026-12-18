@@ -207,7 +207,16 @@ const CONFIG = {
 const q = new URLSearchParams(location.search);
 if (q.get("ort")) { CONFIG.ort = q.get("ort"); CONFIG.lat = CONFIG.lon = null; }
 if (q.get("land")) CONFIG.bundesland = q.get("land").toUpperCase();
-// Der Link zum Google-Skript kann per ?kalender=... übergeben werden und wird dann auf dem Gerät gemerkt
+// Verschlüsselter Link zum Google-Skript. Am Fernseher einmal ?code=DEINCODE an die Adresse hängen,
+// danach merkt sich das Gerät den Link. Ohne Code sieht niemand deine Daten.
+const GESCHUETZT = {"salt":"efnsB2tt/tXZCEODmuGBSg==","iv":"JoFjk4THYHwFMPC0","data":"0mDysGJgp7yud6vqYINJgb+goPZ7WgFNCGkd4g22sGYXX7IE81iGGDov1zlxGvsHH0EGinVAriQ0uWasAi3TXCbTRnlCn54OHlX5GN9XlCggCdwf/WBzylitalOu+Sjtlei/R2UUmz6ixXj8wlLFfA8iUKtUB2V/45R62LOy9rAQob2TVU6tm0vpgMf3i+OZ1t1Cwu8="};
+async function entsperren(pin){
+  const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), C = crypto.subtle;
+  const base = await C.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
+  const key = await C.deriveKey({ name: "PBKDF2", salt: b(GESCHUETZT.salt), iterations: 300000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  return new TextDecoder().decode(await C.decrypt({ name: "AES-GCM", iv: b(GESCHUETZT.iv) }, key, b(GESCHUETZT.data)));
+}
+// Alternativ kann der Link direkt per ?kalender=... übergeben werden und wird dann auf dem Gerät gemerkt
 try { if (q.get("kalender")) localStorage.setItem("kalender", q.get("kalender")); CONFIG.kalenderUrl = CONFIG.kalenderUrl || localStorage.getItem("kalender") || ""; }
 catch(e){ if (q.get("kalender")) CONFIG.kalenderUrl = q.get("kalender"); }
 const DEMO = q.has("demo");
@@ -546,12 +555,21 @@ function status(s){ $("status").textContent = s; }
 function shift(){ $("app").style.transform = "translate(" + (Math.random() * 12 - 6) + "px," + (Math.random() * 12 - 6) + "px)"; }
 
 /* ---------- Start ---------- */
+async function start(){
+  const code = (q.get("code") || "").trim().toLowerCase();
+  if (code && !DEMO) {
+    try { const url = await entsperren(code); CONFIG.kalenderUrl = url; try { localStorage.setItem("kalender", url); } catch(e){}
+      history.replaceState(null, "", location.pathname); }
+    catch(e){ status("Code falsch – bitte prüfen"); }
+  }
+  loadCalendar(); setInterval(loadCalendar, 5 * 6e4);
+  loadLive(); setInterval(loadLive, 20 * 1000);
+}
 tick(); setInterval(tick, 1000);
 if (window.ResizeObserver) { const calRO = new ResizeObserver(() => fitEvents()); calRO.observe($("cal")); }
 renderHoliday(); renderQuote();
 loadWeather(); setInterval(loadWeather, 15 * 6e4);
-loadCalendar(); setInterval(loadCalendar, 5 * 6e4);
-loadLive(); setInterval(loadLive, 20 * 1000);
+start();
 if (DEMO) { renderNow({ title: "Blinding Lights", artist: "The Weeknd", playing: true, progress: 95000, duration: 200000 }); }
 setInterval(shift, 2 * 6e4);
 // Vollbild: OK-Taste / Enter oder Klick
