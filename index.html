@@ -16,10 +16,16 @@
   --red:#f50a0a;          /* Rot wie die iPhone-StandBy-Uhr */
   --red2:rgba(245,10,10,.68); /* gedämpftes Rot für Nebentexte */
   --red3:rgba(245,10,10,.36);
+  --acc:#f50a0a;          /* Akzent (Balken, Markierungen) */
+  --t06:rgba(245,10,10,.06); --t12:rgba(245,10,10,.12); --t16:rgba(245,10,10,.16);
   --r:2.2vw;              /* Eckenradius der Kacheln */
   --gap:1.4vw;
   color-scheme:dark;
 }
+/* heller Modus: weißer Hintergrund, schwarze Schrift, rote Akzente */
+body.light{--bg:#fff;--card:#fff;--line:rgba(0,0,0,.16);--red:#000;--red2:rgba(0,0,0,.6);--red3:rgba(0,0,0,.3);
+  --t06:rgba(0,0,0,.045);--t12:rgba(0,0,0,.1);--t16:rgba(245,10,10,.12);color-scheme:light}
+body{transition:background-color 1.5s ease,color 1.5s ease}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--red);overflow:hidden;
@@ -63,8 +69,8 @@ h2 svg{width:1.2vw;height:1.2vw}
 .day:last-child{border-bottom:0}
 .day svg{width:1.6vw;height:1.6vw}
 .day .lo{color:var(--red2);text-align:right}
-.bar{height:.45vw;border-radius:1vw;background:rgba(245,10,10,.12);position:relative}
-.bar i{position:absolute;top:0;bottom:0;border-radius:1vw;background:var(--red)}
+.bar{height:.45vw;border-radius:1vw;background:var(--t12);position:relative}
+.bar i{position:absolute;top:0;bottom:0;border-radius:1vw;background:var(--acc)}
 
 /* Stunden */
 #hours{grid-area:hours;display:flex;flex-direction:column}
@@ -80,12 +86,12 @@ h2 svg{width:1.2vw;height:1.2vw}
 .dh{font-size:.95vw;font-weight:600;color:var(--red2);margin:.9vw 0 .3vw}
 .dh:first-child{margin-top:0}
 .ev{display:grid;grid-template-columns:.32vw 1fr auto;gap:.9vw;align-items:center;
-  background:rgba(245,10,10,.06);border-radius:1vw;padding:.75vw .9vw}
-.ev .c{align-self:stretch;border-radius:1vw;background:var(--red)}
+  background:var(--t06);border-radius:1vw;padding:.75vw .9vw}
+.ev .c{align-self:stretch;border-radius:1vw;background:var(--acc)}
 .ev.past .c{background:var(--red3)}
 .ev .ti{font-size:1.3vw;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ev .wh{font-size:1vw;color:var(--red2);text-align:right;font-variant-numeric:tabular-nums}
-.ev.now{background:rgba(245,10,10,.16)}
+.ev.now{background:var(--t16)}
 .ev.past{opacity:.4}
 .empty{color:var(--red2);font-size:1.2vw}
 .note{font-size:.8vw;color:var(--red3);margin-top:.6vw}
@@ -105,14 +111,14 @@ h2 svg{width:1.2vw;height:1.2vw}
 #spot{grid-area:spot;display:flex;flex-direction:column}
 #np{display:flex;align-items:center;gap:.9vw;padding-bottom:.8vw;border-bottom:1px solid var(--line);margin-bottom:.5vw}
 #np .eq{display:flex;align-items:flex-end;gap:.25vw;height:2vw;width:2vw}
-#np .eq i{flex:1;background:var(--red);border-radius:1vw;animation:eq 1s ease-in-out infinite alternate}
+#np .eq i{flex:1;background:var(--acc);border-radius:1vw;animation:eq 1s ease-in-out infinite alternate}
 #np .eq i:nth-child(2){animation-delay:-.4s}#np .eq i:nth-child(3){animation-delay:-.7s}
 #np.off .eq i{animation:none;height:25%;background:var(--red3)}
 @keyframes eq{from{height:20%}to{height:100%}}
 #np .tt{font-size:1.2vw;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #np .ar{font-size:.9vw;color:var(--red2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #np .pr{height:.3vw;border-radius:1vw;background:var(--red3);margin-top:.45vw;overflow:hidden}
-#np .pr i{display:block;height:100%;background:var(--red)}
+#np .pr i{display:block;height:100%;background:var(--acc)}
 .pl{display:flex;justify-content:space-between;gap:.8vw;padding:.42vw 0;font-size:1.05vw;font-weight:600}
 .pl span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl span:last-child{color:var(--red2);font-weight:400;white-space:nowrap}
@@ -123,6 +129,7 @@ h2 svg{width:1.2vw;height:1.2vw}
 
 #status{position:fixed;right:1.2vw;bottom:.7vw;font-size:.7vw;color:var(--red3)}
 .night #app{opacity:.45}
+#mode{position:fixed;left:50%;top:1.2vw;transform:translateX(-50%);font-size:1.1vw;font-weight:600;color:var(--red);background:var(--bg);border:1.5px solid var(--line);border-radius:3vw;padding:.5vw 1.4vw;opacity:0;transition:opacity .6s;z-index:5}
 #fs{position:fixed;left:50%;bottom:1.2vw;transform:translateX(-50%);font-size:1vw;color:var(--red2);border:1.5px solid var(--line);border-radius:3vw;padding:.5vw 1.2vw;transition:opacity 1s}
 @media (prefers-reduced-motion:reduce){#app{transition:none}}
 </style>
@@ -184,6 +191,7 @@ h2 svg{width:1.2vw;height:1.2vw}
 </main>
 <div id="status"></div>
 <div id="fs">OK auf der Fernbedienung drücken für Vollbild</div>
+<div id="mode"></div>
 
 <script>
 {
@@ -242,6 +250,29 @@ function tick(){
     '</div><div class="m">Kalenderwoche ' + kw(d) + " · " + d.getFullYear() + "</div>";
   const n = CONFIG.nachtmodus, h = d.getHours();
   document.body.classList.toggle("night", !!n && (n.von > n.bis ? (h >= n.von || h < n.bis) : (h >= n.von && h < n.bis)));
+  applyMode(d);
+}
+/* ---------- Hell / Dunkel ---------- */
+// "auto" = hell zwischen Sonnenaufgang und -untergang, sonst schwarz-rot
+const MODI = ["auto", "hell", "dunkel"], MODUS_TXT = { auto: "Automatisch (nach Sonne)", hell: "Hell", dunkel: "Dunkel" };
+let modus = "auto", SONNE = null;
+try { modus = localStorage.getItem("modus") || "auto"; } catch(e){}
+function applyMode(d){
+  d = d || new Date();
+  let hell;
+  if (modus === "hell") hell = true;
+  else if (modus === "dunkel") hell = false;
+  else if (SONNE && SONNE.r.toDateString() === d.toDateString()) hell = d >= SONNE.r && d < SONNE.s;
+  else { const h = d.getHours() + d.getMinutes() / 60; hell = h >= 7.5 && h < 16.5; }
+  document.body.classList.toggle("light", hell);
+}
+let modeT;
+function setMode(m, show){
+  modus = MODI.indexOf(m) >= 0 ? m : "auto";
+  try { localStorage.setItem("modus", modus); } catch(e){}
+  applyMode();
+  if (show) { const el = $("mode"); el.textContent = "Modus: " + MODUS_TXT[modus]; el.style.opacity = 1;
+    clearTimeout(modeT); modeT = setTimeout(() => { el.style.opacity = 0; }, 3000); }
 }
 
 /* ---------- Wetter-Icons (Linien im iOS-Stil) ---------- */
@@ -335,6 +366,7 @@ function renderWeather(w, name){
   }).join("");
 
   const r = new Date(d.sunrise[0]), s = new Date(d.sunset[0]), len = (s - r) / 6e4;
+  SONNE = { r: r, s: s }; applyMode();
   $("rise").innerHTML = hm(r) + " Uhr<em>" + Math.floor(len / 60) + " Std. " + Math.round(len % 60) + " Min. hell</em>";
   $("set").textContent = hm(s) + " Uhr";
 }
@@ -575,7 +607,13 @@ setInterval(shift, 2 * 6e4);
 // Vollbild: OK-Taste / Enter oder Klick
 function full(){ const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
   if (!document.fullscreenElement && !document.webkitFullscreenElement && f) { try { const r = f.call(d); if (r && r.catch) r.catch(() => {}); } catch(e){} } }
-addEventListener("keydown", e => { if (e.key === "Enter" || e.keyCode === 13) full(); });
+addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.keyCode === 13) full();
+  // Pfeil hoch/runter: Automatisch → Hell → Dunkel
+  const k = e.keyCode, dir = (e.key === "ArrowUp" || k === 38) ? 1 : (e.key === "ArrowDown" || k === 40) ? -1 : 0;
+  if (dir) { e.preventDefault(); setMode(MODI[(MODI.indexOf(modus) + dir + 3) % 3], true); }
+});
+{ const pm = new URLSearchParams(location.search).get("modus"); if (pm) setMode(pm, true); }
 addEventListener("click", full);
 const fsHint = () => { const on = !!(document.fullscreenElement || document.webkitFullscreenElement); $("fs").style.opacity = on ? 0 : 1; };
 document.addEventListener("fullscreenchange", fsHint); document.addEventListener("webkitfullscreenchange", fsHint);
