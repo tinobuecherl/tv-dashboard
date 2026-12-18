@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV-Dashboard</title>
+<meta name="claude:search" content="Ein Dashboard für den Fernseher im dunklen iOS-Stil mit Uhr, Datum, Wetter, Stundenvorhersage, Wochenvorhersage, Terminen, letzten Strava-Trainings, Spotify-Playlists, Sonnenzeiten, nächstem Feiertag und Spruch des Tages. Nur Schwarz und Rot, schmale fette Uhrziffern wie die iPhone-StandBy-Uhr, abgerundete Kacheln wie bei Apple-Widgets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Antonio:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* ======= Farben: hier anpassen ======= */
+:root{
+  --bg:#000;
+  --card:#000;
+  --line:rgba(245,10,10,.28);
+  --red:#f50a0a;          /* Rot wie die iPhone-StandBy-Uhr */
+  --red2:rgba(245,10,10,.68); /* gedämpftes Rot für Nebentexte */
+  --red3:rgba(245,10,10,.36);
+  --r:2.2vw;              /* Eckenradius der Kacheln */
+  --gap:1.4vw;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--red);overflow:hidden;
+  font-family:"Barlow","SF Pro Rounded",ui-rounded,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;cursor:none}
+/* leichtes rotes Leuchten im Hintergrund */
+#app{position:relative;height:100vh;padding:2.4vw 2.6vw;display:grid;gap:var(--gap);
+  grid-template-columns:1fr 1fr 1fr 1.05fr;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:"clock clock clock cal" "now week strava cal" "hours hours spot extra";
+  transition:transform 4s ease,opacity 2s ease}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);
+  padding:1.5vw 1.7vw;overflow:hidden;position:relative}
+h2{margin:0 0 .9vw;font-size:1.1vw;font-weight:700;color:var(--red2);display:flex;align-items:center;gap:.5vw;letter-spacing:.01em}
+h2 svg{width:1.2vw;height:1.2vw}
+.ico{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* Uhr */
+#clock{grid-area:clock;display:flex;align-items:flex-end;justify-content:space-between;padding:0 .4vw .5vw}
+#time{font-family:"Antonio","Barlow Condensed",sans-serif;font-size:13vw;line-height:.86;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;margin-top:-.6vw}
+#time .s{font-size:3vw;font-weight:300;letter-spacing:0;color:var(--red2);margin-left:.6vw}
+#date{text-align:right;padding-bottom:.8vw}
+#date .d{font-size:2.6vw;font-weight:700;text-transform:uppercase;line-height:1.1}
+#date .m{font-size:1.4vw;color:var(--red2);margin-top:.4vw}
+
+/* Wetter jetzt */
+#now{grid-area:now;display:flex;flex-direction:column}
+#now .main{display:flex;align-items:center;gap:1vw;margin-top:.2vw}
+#now .t{font-family:"Antonio","Barlow Condensed",sans-serif;font-size:6.4vw;font-weight:700;line-height:1;letter-spacing:-.03em}
+#now .big svg{width:5vw;height:5vw}
+#now .desc{font-size:1.5vw;font-weight:500;margin-top:.6vw}
+#now .hl{font-size:1.2vw;color:var(--red2);margin-top:.2vw}
+#now .meta{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:.6vw;padding-top:1vw;border-top:1px solid var(--line)}
+.kv span{display:block;font-size:.85vw;color:var(--red2)}
+.kv b{font-size:1.3vw;font-weight:500;display:block}
+.kv em{display:block;font-style:normal;margin-top:.15vw;font-size:.95vw;color:var(--red2)}
+
+/* Woche */
+#week{grid-area:week}
+.day{display:grid;grid-template-columns:3.2vw 1.9vw 2.4vw 1fr 2.4vw;align-items:center;gap:.6vw;
+  padding:.22vw 0;border-bottom:1px solid var(--line);font-size:1.1vw}
+.day:last-child{border-bottom:0}
+.day svg{width:1.6vw;height:1.6vw}
+.day .lo{color:var(--red2);text-align:right}
+.bar{height:.45vw;border-radius:1vw;background:rgba(245,10,10,.12);position:relative}
+.bar i{position:absolute;top:0;bottom:0;border-radius:1vw;background:var(--red)}
+
+/* Stunden */
+#hours{grid-area:hours;display:flex;flex-direction:column}
+#hrow{flex:1;align-items:center;display:grid;grid-template-columns:repeat(8,1fr);gap:.4vw;text-align:center}
+.h{display:flex;flex-direction:column;align-items:center;gap:.7vw;font-size:1.6vw;font-weight:500}
+.h small{font-size:1vw;font-weight:400;color:var(--red2)}
+.h svg{width:2.7vw;height:2.7vw}
+.h .p{font-size:.85vw;font-weight:400;color:var(--red2);min-height:1em}
+
+/* Kalender */
+#cal{grid-area:cal;display:flex;flex-direction:column}
+#events{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:.2vw}
+.dh{font-size:.95vw;font-weight:600;color:var(--red2);margin:.9vw 0 .3vw}
+.dh:first-child{margin-top:0}
+.ev{display:grid;grid-template-columns:.32vw 1fr auto;gap:.9vw;align-items:center;
+  background:rgba(245,10,10,.06);border-radius:1vw;padding:.75vw .9vw}
+.ev .c{align-self:stretch;border-radius:1vw;background:var(--red)}
+.ev.past .c{background:var(--red3)}
+.ev .ti{font-size:1.3vw;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev .wh{font-size:1vw;color:var(--red2);text-align:right;font-variant-numeric:tabular-nums}
+.ev.now{background:rgba(245,10,10,.16)}
+.ev.past{opacity:.4}
+.empty{color:var(--red2);font-size:1.2vw}
+.note{font-size:.8vw;color:var(--red3);margin-top:.6vw}
+
+/* Extras */
+/* Strava */
+#strava{grid-area:strava;display:flex;flex-direction:column}
+#sweek{display:flex;gap:1.1vw;margin-bottom:.7vw}
+#sweek .kv b{font-size:1.25vw;font-weight:700}
+.act{display:grid;grid-template-columns:2.2vw 1fr auto;gap:.8vw;align-items:center;padding:.4vw 0;border-top:1px solid var(--line)}
+.act svg{width:1.9vw;height:1.9vw}
+.act .n{font-size:1.1vw;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act .w{font-size:.85vw;color:var(--red2)}
+.act .v{text-align:right;font-size:1.15vw;font-weight:700;font-variant-numeric:tabular-nums}
+.act .v small{display:block;font-size:.85vw;font-weight:400;color:var(--red2)}
+/* Spotify */
+#spot{grid-area:spot;display:flex;flex-direction:column}
+#np{display:flex;align-items:center;gap:.9vw;padding-bottom:.8vw;border-bottom:1px solid var(--line);margin-bottom:.5vw}
+#np .eq{display:flex;align-items:flex-end;gap:.25vw;height:2vw;width:2vw}
+#np .eq i{flex:1;background:var(--red);border-radius:1vw;animation:eq 1s ease-in-out infinite alternate}
+#np .eq i:nth-child(2){animation-delay:-.4s}#np .eq i:nth-child(3){animation-delay:-.7s}
+#np.off .eq i{animation:none;height:25%;background:var(--red3)}
+@keyframes eq{from{height:20%}to{height:100%}}
+#np .tt{font-size:1.2vw;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#np .ar{font-size:.9vw;color:var(--red2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#np .pr{height:.3vw;border-radius:1vw;background:var(--red3);margin-top:.45vw;overflow:hidden}
+#np .pr i{display:block;height:100%;background:var(--red)}
+.pl{display:flex;justify-content:space-between;gap:.8vw;padding:.42vw 0;font-size:1.05vw;font-weight:600}
+.pl span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl span:last-child{color:var(--red2);font-weight:400;white-space:nowrap}
+#extra{grid-area:extra;display:grid;grid-template-columns:1fr 1fr;gap:.9vw 1.2vw}
+#extra .kv b{font-size:1.2vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#quote{grid-column:1/-1;border-top:1px solid var(--line);padding-top:.8vw;font-size:1.05vw;line-height:1.4;font-style:italic;color:var(--red2)}
+#quote b{font-style:normal;font-weight:500;color:var(--red3);display:block;margin-top:.3vw;font-size:.85vw}
+
+#status{position:fixed;right:1.2vw;bottom:.7vw;font-size:.7vw;color:var(--red3)}
+.night #app{opacity:.45}
+@media (prefers-reduced-motion:reduce){#app{transition:none}}
+</style>
+</head>
+<body>
+<main id="app">
+  <section id="clock">
+    <div id="time">--:--</div>
+    <div id="date"><div class="d">&nbsp;</div><div class="m">&nbsp;</div></div>
+  </section>
+
+  <section id="now" class="card">
+    <h2><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="place">Wetter</span></h2>
+    <div class="main"><div class="big" id="nowIcon"></div><div class="t" id="nowT">--°</div></div>
+    <div class="desc" id="nowDesc">Wetter wird geladen …</div>
+    <div class="hl" id="nowHL">&nbsp;</div>
+    <div class="meta">
+      <div class="kv"><span>Gefühlt</span><b id="feel">–</b></div>
+      <div class="kv"><span>Wind</span><b id="wind">–</b></div>
+      <div class="kv"><span>Feuchte</span><b id="hum">–</b></div>
+    </div>
+  </section>
+
+  <section id="week" class="card">
+    <h2><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>7-Tage-Vorhersage</h2>
+    <div id="days"></div>
+  </section>
+
+  <section id="hours" class="card">
+    <h2><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Die nächsten Stunden</h2>
+    <div id="hrow"></div>
+  </section>
+
+  <section id="cal" class="card">
+    <h2><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3"/></svg>Termine</h2>
+    <div id="events"><div class="empty">Termine werden geladen …</div></div>
+    <div class="note" id="calNote"></div>
+  </section>
+
+  <section id="strava" class="card">
+    <h2><svg class="ico" viewBox="0 0 24 24"><path d="M4 18l5-10 4 7 2-4 5 7"/></svg>Strava · letzte Trainings</h2>
+    <div id="sweek"></div>
+    <div id="acts"><div class="empty">Trainings werden geladen …</div></div>
+    <div class="note" id="stNote"></div>
+  </section>
+
+  <section id="spot" class="card">
+    <h2><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8M8 12.7c2.5-.7 5.2-.4 7.3.8M8.6 15.6c2-.5 3.9-.3 5.6.6"/></svg>Spotify</h2>
+    <div id="np" class="off"><div class="eq"><i></i><i></i><i></i></div><div style="flex:1"><div class="tt">Gerade läuft nichts</div><div class="ar">&nbsp;</div><div class="pr"><i style="width:0"></i></div></div></div>
+    <div id="pls"></div>
+  </section>
+
+  <section id="extra" class="card">
+    <div class="kv"><span>Sonnenaufgang</span><b id="rise">–</b></div>
+    <div class="kv"><span>Sonnenuntergang</span><b id="set">–</b></div>
+    <div class="kv" style="grid-column:1/-1"><span>Nächster Feiertag</span><b id="hol">–</b></div>
+    <div id="quote"></div>
+  </section>
+</main>
+<div id="status"></div>
+
+<script>
+{
+/* =====================================================================
+   EINSTELLUNGEN – hier anpassen (oder per URL, z. B. ?ort=Hamburg)
+   ===================================================================== */
+const CONFIG = {
+  ort: "Schönthal",       // wird als Name angezeigt
+  lat: 49.35, lon: 12.60,  // Schönthal (Oberpfalz); null = Ort per Name suchen
+  bundesland: "BY",          // für regionale Feiertage, z. B. "BY", "BW", "NW" …
+  // Link zur Google-Apps-Script-Web-App (liefert Kalender UND Strava, siehe Anleitung).
+  // Leer lassen = Beispieldaten werden angezeigt.
+  kalenderUrl: "",
+  // Alternativ: ICS-Link (geheime iCal-Adresse) + CORS-Proxy, z. B. "https://corsproxy.io/?url="
+  icsUrl: "", corsProxy: "",
+  tageVoraus: 7,
+  nachtmodus: { von: 23, bis: 6 },   // dimmt das Dashboard nachts; null = aus
+};
+/* ===================================================================== */
+
+const q = new URLSearchParams(location.search);
+if (q.get("ort")) { CONFIG.ort = q.get("ort"); CONFIG.lat = CONFIG.lon = null; }
+if (q.get("land")) CONFIG.bundesland = q.get("land").toUpperCase();
+// Der Link zum Google-Skript kann per ?kalender=... übergeben werden und wird dann auf dem Gerät gemerkt
+try { if (q.get("kalender")) localStorage.setItem("kalender", q.get("kalender")); CONFIG.kalenderUrl = CONFIG.kalenderUrl || localStorage.getItem("kalender") || ""; }
+catch(e){ if (q.get("kalender")) CONFIG.kalenderUrl = q.get("kalender"); }
+const DEMO = q.has("demo");
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const hm = d => pad(d.getHours()) + ":" + pad(d.getMinutes());
+const WD = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+const WDs = ["So","Mo","Di","Mi","Do","Fr","Sa"];
+const MO = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const dayKey = d => d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+const sameDay = (a, b) => dayKey(a) === dayKey(b);
+
+/* ---------- Uhr ---------- */
+function kw(d){ const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n);
+  return Math.ceil(((t - Date.UTC(t.getUTCFullYear(),0,1)) / 864e5 + 1) / 7); }
+function tick(){
+  const d = new Date();
+  $("time").textContent = hm(d);
+  $("date").innerHTML = '<div class="d">' + WD[d.getDay()] + ", " + d.getDate() + ". " + MO[d.getMonth()] +
+    '</div><div class="m">Kalenderwoche ' + kw(d) + " · " + d.getFullYear() + "</div>";
+  const n = CONFIG.nachtmodus, h = d.getHours();
+  document.body.classList.toggle("night", !!n && (n.von > n.bis ? (h >= n.von || h < n.bis) : (h >= n.von && h < n.bis)));
+}
+
+/* ---------- Wetter-Icons (Linien im iOS-Stil) ---------- */
+const P = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  cloud: '<path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 11 3.5 3.5 0 0 0 7 18z"/>',
+  part: '<path d="M8.5 6.5V5M4.2 8.2l-1-1M3 12H1.8M12.8 8.2l1-1"/><path d="M5.3 12.6A3.5 3.5 0 1 1 11.6 9"/><path d="M9 20h8a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8 13.7 3.2 3.2 0 0 0 9 20z"/>',
+  partn: '<path d="M11 7.5A4.5 4.5 0 0 1 4.6 12.5 4.5 4.5 0 1 0 11 7.5z"/><path d="M9 20h8a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8 13.7 3.2 3.2 0 0 0 9 20z"/>',
+  rain: '<path d="M7 15h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 8 3.5 3.5 0 0 0 7 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
+  snow: '<path d="M7 15h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 8 3.5 3.5 0 0 0 7 15z"/><path d="M8 18.5h.01M12 20.5h.01M16 18.5h.01M10 22h.01M14 22h.01" stroke-width="2.4"/>',
+  storm: '<path d="M7 15h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 8 3.5 3.5 0 0 0 7 15z"/><path d="M12.5 15l-2 3.5h3l-2 3.5"/>',
+  fog: '<path d="M7 12h10a4 4 0 0 0 .6-7.95"/><path d="M17.6 4.05A6 6 0 0 0 6.2 5 3.5 3.5 0 0 0 7 12"/><path d="M4 16h16M6 19.5h12"/>',
+};
+const icon = (k, cls) => '<svg class="ico" viewBox="0 0 24 24">' + P[k] + "</svg>";
+// WMO-Wettercodes → [Text, Icon-Tag, Icon-Nacht]
+function wmo(c){
+  if (c === 0) return ["Klar", "sun", "moon"];
+  if (c === 1) return ["Überwiegend klar", "sun", "moon"];
+  if (c === 2) return ["Teilweise bewölkt", "part", "partn"];
+  if (c === 3) return ["Bedeckt", "cloud", "cloud"];
+  if (c === 45 || c === 48) return ["Nebel", "fog", "fog"];
+  if (c >= 51 && c <= 57) return ["Nieselregen", "rain", "rain"];
+  if (c >= 61 && c <= 67) return [c >= 65 ? "Starker Regen" : "Regen", "rain", "rain"];
+  if (c >= 71 && c <= 77) return ["Schnee", "snow", "snow"];
+  if (c >= 80 && c <= 82) return ["Regenschauer", "rain", "rain"];
+  if (c === 85 || c === 86) return ["Schneeschauer", "snow", "snow"];
+  if (c >= 95) return ["Gewitter", "storm", "storm"];
+  return ["–", "cloud", "cloud"];
+}
+
+/* ---------- Wetter laden (Open-Meteo, kostenlos, ohne Schlüssel) ---------- */
+let SUN = null;
+async function geo(){
+  if (CONFIG.lat != null) return { lat: CONFIG.lat, lon: CONFIG.lon, name: CONFIG.ort };
+  try { const c = JSON.parse(localStorage.getItem("geo") || "null"); if (c && c.q === CONFIG.ort) return c; } catch(e){}
+  const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&name=" + encodeURIComponent(CONFIG.ort));
+  const j = await r.json(); const g = j.results && j.results[0];
+  if (!g) throw new Error("Ort nicht gefunden");
+  const out = { q: CONFIG.ort, lat: g.latitude, lon: g.longitude, name: g.name };
+  try { localStorage.setItem("geo", JSON.stringify(out)); } catch(e){}
+  return out;
+}
+async function loadWeather(){
+  try {
+    let w, name;
+    if (DEMO) { w = demoWeather(); name = CONFIG.ort; }
+    else {
+      const g = await geo(); name = g.name;
+      const u = "https://api.open-meteo.com/v1/forecast?latitude=" + g.lat + "&longitude=" + g.lon +
+        "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day" +
+        "&hourly=temperature_2m,weather_code,precipitation_probability,is_day" +
+        "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max" +
+        "&timezone=auto&forecast_days=7";
+      w = await (await fetch(u)).json();
+    }
+    renderWeather(w, name);
+    try { localStorage.setItem("wx", JSON.stringify({ w, name })); } catch(e){}
+    status("");
+  } catch (e) {
+    try { const c = JSON.parse(localStorage.getItem("wx")); if (c) renderWeather(c.w, c.name); } catch(_){}
+    status("Wetter offline – letzter Stand");
+  }
+}
+function renderWeather(w, name){
+  const c = w.current, d = w.daily, [txt, di, ni] = wmo(c.weather_code);
+  $("place").textContent = name;
+  $("nowIcon").innerHTML = icon(c.is_day ? di : ni);
+  $("nowT").textContent = Math.round(c.temperature_2m) + "°";
+  $("nowDesc").textContent = txt;
+  $("nowHL").textContent = "H: " + Math.round(d.temperature_2m_max[0]) + "°  T: " + Math.round(d.temperature_2m_min[0]) + "°";
+  $("feel").textContent = Math.round(c.apparent_temperature) + "°";
+  $("wind").textContent = Math.round(c.wind_speed_10m) + " km/h";
+  $("hum").textContent = Math.round(c.relative_humidity_2m) + " %";
+
+  // Stunden: ab jetzt, 12 Stück
+  const now = Date.now(), H = w.hourly;
+  let i0 = H.time.findIndex(t => new Date(t).getTime() > now - 36e5); if (i0 < 0) i0 = 0;
+  $("hrow").innerHTML = H.time.slice(i0, i0 + 8).map((t, k) => {
+    const i = i0 + k, [, a, b] = wmo(H.weather_code[i]), pp = H.precipitation_probability[i];
+    return '<div class="h"><small>' + (k === 0 ? "Jetzt" : pad(new Date(t).getHours()) + " Uhr") + "</small>" +
+      icon(H.is_day[i] ? a : b) + '<span class="p">' + (pp >= 20 ? pp + " %" : "") + "</span><b>" + Math.round(H.temperature_2m[i]) + "°</b></div>";
+  }).join("");
+
+  // 7 Tage mit Temperaturbalken
+  const lo = Math.min(...d.temperature_2m_min), hi = Math.max(...d.temperature_2m_max), sp = (hi - lo) || 1;
+  $("days").innerHTML = d.time.map((t, i) => {
+    const dt = new Date(t + "T12:00"), a = d.temperature_2m_min[i], b = d.temperature_2m_max[i];
+    return '<div class="day"><span>' + (i === 0 ? "Heute" : WDs[dt.getDay()]) + "</span>" + icon(wmo(d.weather_code[i])[1]) +
+      '<span class="lo">' + Math.round(a) + '°</span><div class="bar"><i style="left:' + ((a - lo) / sp * 100) + "%;right:" + ((hi - b) / sp * 100) + '%"></i></div><span>' + Math.round(b) + "°</span></div>";
+  }).join("");
+
+  const r = new Date(d.sunrise[0]), s = new Date(d.sunset[0]), len = (s - r) / 6e4;
+  $("rise").innerHTML = hm(r) + " Uhr<em>" + Math.floor(len / 60) + " Std. " + Math.round(len % 60) + " Min. hell</em>";
+  $("set").textContent = hm(s) + " Uhr";
+}
+
+/* ---------- Kalender ---------- */
+async function loadCalendar(){
+  let evs = [], note = "";
+  try {
+    if (CONFIG.kalenderUrl && !DEMO) {
+      const data = await (await fetch(CONFIG.kalenderUrl)).json();
+      const list = Array.isArray(data) ? data : (data.events || []);
+      if (!Array.isArray(data)) { renderStrava(data.strava, data.strava ? "" : "Strava noch nicht verbunden"); renderSpotify(data.spotify); }
+      evs = list.map(e => ({ title: e.title, start: new Date(e.start), end: new Date(e.end), allDay: e.allDay, color: e.color }));
+    } else if (CONFIG.icsUrl && !DEMO) {
+      evs = parseICS(await (await fetch(CONFIG.corsProxy + encodeURIComponent(CONFIG.icsUrl))).text());
+    } else { evs = demoEvents(); note = "Beispieltermine – Kalender in den Einstellungen verbinden"; renderStrava(demoStrava(), "Beispieldaten – Strava im Google-Skript verbinden"); renderSpotify(demoSpotify()); }
+    try { localStorage.setItem("cal", JSON.stringify(evs)); } catch(e){}
+  } catch (e) {
+    try { evs = (JSON.parse(localStorage.getItem("cal")) || []).map(x => ({ ...x, start: new Date(x.start), end: new Date(x.end) })); } catch(_){}
+    note = "Kalender offline – letzter Stand";
+  }
+  renderCalendar(evs); $("calNote").textContent = note;
+}
+function renderCalendar(evs){
+  const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()),
+        tEnd = new Date(t0.getTime() + CONFIG.tageVoraus * 864e5);
+  const list = evs.filter(e => e.end > t0 && e.start < tEnd).sort((a, b) => a.start - b.start);
+  if (!list.length) { $("events").innerHTML = '<div class="empty">Keine Termine in den nächsten Tagen</div>'; return; }
+  const tomorrow = new Date(t0.getTime() + 864e5);
+  let html = "", last = "", count = 0;
+  for (const e of list) {
+    if (count >= 9) break;
+    const day = e.start < t0 ? t0 : e.start, k = dayKey(day);
+    if (k !== last) {
+      last = k;
+      html += '<div class="dh">' + (sameDay(day, now) ? "Heute" : sameDay(day, tomorrow) ? "Morgen" : WD[day.getDay()] + ", " + day.getDate() + ". " + MO[day.getMonth()]) + "</div>";
+    }
+    const cls = e.end < now ? " past" : (e.start <= now && !e.allDay ? " now" : "");
+    const wh = e.allDay ? "ganztägig" : hm(e.start) + "<br>" + hm(e.end);
+    html += '<div class="ev' + cls + '"><i class="c"></i><div class="ti">' + esc(e.title) + '</div><div class="wh">' + wh + "</div></div>";
+    count++;
+  }
+  $("events").innerHTML = html;
+  // was nicht mehr passt, ausblenden (und keine leeren Tages-Überschriften stehen lassen)
+  fitEvents(); (document.fonts ? document.fonts.ready : Promise.resolve()).then(fitEvents);
+}
+function fitEvents(){
+  const box = $("events"), kids = [...box.children]; kids.forEach(k => k.style.display = "");
+  const card = $("cal").getBoundingClientRect(), lim = card.bottom - $("calNote").offsetHeight - window.innerWidth * 0.025;
+  kids.forEach(k => { if (k.getBoundingClientRect().bottom > lim + 1) k.style.display = "none"; });
+  for (let i = kids.length - 1; i >= 0 && (kids[i].style.display === "none" || kids[i].classList.contains("dh")); i--) kids[i].style.display = "none";
+}
+// Einfacher ICS-Parser (ohne Serientermine – dafür besser die Apps-Script-Variante nutzen)
+function parseICS(txt){
+  const lines = txt.replace(/\r?\n[ \t]/g, "").split(/\r?\n/), out = []; let ev = null;
+  const dt = v => { const m = v.match(/(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z)?)?/); if (!m) return null;
+    if (!m[4]) return new Date(+m[1], m[2]-1, +m[3]);
+    return m[7] ? new Date(Date.UTC(+m[1], m[2]-1, +m[3], +m[4], +m[5], +m[6])) : new Date(+m[1], m[2]-1, +m[3], +m[4], +m[5], +m[6]); };
+  for (const l of lines) {
+    if (l === "BEGIN:VEVENT") ev = {};
+    else if (l === "END:VEVENT") { if (ev.start) { ev.end = ev.end || new Date(ev.start.getTime() + (ev.allDay ? 864e5 : 36e5)); out.push(ev); } ev = null; }
+    else if (ev) { const i = l.indexOf(":"), k = l.slice(0, i), v = l.slice(i + 1);
+      if (k.startsWith("SUMMARY")) ev.title = v.replace(/\\([,;\\])/g, "$1").replace(/\\n/gi, " ");
+      else if (k.startsWith("DTSTART")) { ev.start = dt(v); ev.allDay = /VALUE=DATE(?!-)/.test(k) || v.length === 8; }
+      else if (k.startsWith("DTEND")) ev.end = dt(v); }
+  }
+  return out;
+}
+
+/* ---------- Strava ---------- */
+const SPORT = {
+  Run: ["Lauf", "run"], TrailRun: ["Traillauf", "run"], VirtualRun: ["Laufband", "run"], Walk: ["Spaziergang", "walk"], Hike: ["Wanderung", "walk"],
+  Ride: ["Radfahrt", "ride"], VirtualRide: ["Indoor-Rad", "ride"], MountainBikeRide: ["MTB", "ride"], GravelRide: ["Gravel", "ride"], EBikeRide: ["E-Bike", "ride"],
+  Swim: ["Schwimmen", "swim"], WeightTraining: ["Krafttraining", "gym"], Workout: ["Training", "gym"], Yoga: ["Yoga", "gym"],
+};
+const SP = {
+  run: '<circle cx="14" cy="4.5" r="1.8"/><path d="M8 21l3-6 3 2 1 4M9.5 10.5l3-3 3 3 2.5 1M12.5 7.5L11 13"/><path d="M6 12l3.5-1.5"/>',
+  walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6 3 3v3M9 12l3-4 3 3 2 1M12 8l-1 7"/>',
+  ride: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7h-7M13 5h2.5"/>',
+  swim: '<path d="M2 18c2 0 2-1.5 4-1.5S8 18 10 18s2-1.5 4-1.5S16 18 18 18s2-1.5 4-1.5"/><circle cx="16" cy="7" r="1.8"/><path d="M5 14l5-5 3 2 3 3"/>',
+  gym: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
+};
+const dur = s => { const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? h + ":" + pad(m) + " h" : m + " Min."; };
+const km = m => (m / 1000).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " km";
+function renderStrava(st, note){
+  $("stNote").textContent = note || "";
+  if (!st || !st.activities) { $("acts").innerHTML = '<div class="empty">Keine Trainings</div>'; $("sweek").innerHTML = ""; return; }
+  const acts = st.activities.map(a => ({ ...a, start: new Date(a.start) })).sort((a, b) => b.start - a.start);
+  const now = new Date(), mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const wk = acts.filter(a => a.start >= mon);
+  $("sweek").innerHTML = '<div class="kv"><span>Diese Woche</span><b>' + wk.length + (wk.length === 1 ? " Einheit" : " Einheiten") + '</b></div>' +
+    '<div class="kv"><span>Strecke</span><b>' + km(wk.reduce((s, a) => s + (a.distance || 0), 0)) + '</b></div>' +
+    '<div class="kv"><span>Zeit</span><b>' + dur(wk.reduce((s, a) => s + (a.moving_time || 0), 0)) + "</b></div>";
+  const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  $("acts").innerHTML = acts.slice(0, 3).map(a => {
+    const [label, ic] = SPORT[a.type] || [a.type || "Training", "gym"];
+    const when = sameDay(a.start, now) ? "Heute" : sameDay(a.start, yest) ? "Gestern" : WDs[a.start.getDay()] + ", " + a.start.getDate() + "." + (a.start.getMonth() + 1) + ".";
+    const main = a.distance > 0 ? km(a.distance) : dur(a.moving_time || 0);
+    let sub = a.distance > 0 ? dur(a.moving_time || 0) : "";
+    if (ic === "run" && a.distance > 0) { const p = a.moving_time / (a.distance / 1000); sub += " · " + Math.floor(p / 60) + ":" + pad(Math.round(p % 60)) + " /km"; }
+    return '<div class="act"><svg class="ico" viewBox="0 0 24 24">' + SP[ic] + '</svg><div><div class="n">' + esc(a.name || label) + '</div><div class="w">' +
+      esc(when + " · " + label) + '</div></div><div class="v">' + esc(main) + "<small>" + esc(sub) + "</small></div></div>";
+  }).join("");
+}
+function demoStrava(){
+  const d = n => { const x = new Date(); x.setDate(x.getDate() - n); x.setHours(17, 30, 0, 0); return x.toISOString(); };
+  return { activities: [
+    { name: "Abendlauf", type: "Run", start: d(0), distance: 8420, moving_time: 2810 },
+    { name: "Feierabendrunde", type: "Ride", start: d(1), distance: 42800, moving_time: 5940 },
+    { name: "Krafttraining", type: "WeightTraining", start: d(3), distance: 0, moving_time: 3300 },
+    { name: "Lockerer Lauf", type: "Run", start: d(5), distance: 6100, moving_time: 2150 },
+  ] };
+}
+
+/* ---------- Spotify ---------- */
+function renderSpotify(sp){
+  const pl = sp && sp.playlists;
+  $("pls").innerHTML = pl && pl.length ? pl.slice(0, 4).map(p => '<div class="pl"><span>' + esc(p.name) + "</span><span>" + (p.tracks != null ? esc(p.tracks) + " Titel" : "") + "</span></div>").join("")
+    : '<div class="empty">Spotify noch nicht verbunden</div>';
+}
+function renderNow(n){
+  const on = n && n.title;
+  $("np").classList.toggle("off", !(n && n.playing));
+  $("np").querySelector(".tt").textContent = on ? n.title : "Gerade läuft nichts";
+  $("np").querySelector(".ar").textContent = on ? n.artist + (n.playing ? "" : " · pausiert") : " ";
+  $("np").querySelector(".pr i").style.width = on && n.duration ? (n.progress / n.duration * 100) + "%" : "0";
+}
+function demoSpotify(){ return { playlists: [{ name: "Laufen – Tempo", tracks: 48 }, { name: "Chill am Abend", tracks: 112 }, { name: "Deutschrap Mix", tracks: 75 }, { name: "Lieblingssongs", tracks: 320 }, { name: "Weihnachten", tracks: 64 }] }; }
+
+/* ---------- Spotify live (läuft gerade) ---------- */
+async function loadLive(){
+  if (!CONFIG.kalenderUrl || DEMO) return;
+  try {
+    const u = CONFIG.kalenderUrl + (CONFIG.kalenderUrl.includes("?") ? "&" : "?") + "was=live";
+    renderNow((await (await fetch(u)).json()).nowPlaying);
+  } catch(e){}
+}
+
+/* ---------- Feiertage (lokal berechnet) ---------- */
+function easter(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+  h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;
+  return new Date(y, mo-1, da); }
+function holidays(y){
+  const E = easter(y), o = n => new Date(y, E.getMonth(), E.getDate() + n), L = CONFIG.bundesland, has = s => s.split(",").includes(L);
+  const list = [["Neujahr", new Date(y,0,1)], ["Karfreitag", o(-2)], ["Ostermontag", o(1)], ["Tag der Arbeit", new Date(y,4,1)],
+    ["Christi Himmelfahrt", o(39)], ["Pfingstmontag", o(50)], ["Tag der Deutschen Einheit", new Date(y,9,3)],
+    ["1. Weihnachtstag", new Date(y,11,25)], ["2. Weihnachtstag", new Date(y,11,26)]];
+  if (has("BW,BY,ST")) list.push(["Heilige Drei Könige", new Date(y,0,6)]);
+  if (has("BE,MV")) list.push(["Frauentag", new Date(y,2,8)]);
+  if (has("BW,BY,HE,NW,RP,SL")) list.push(["Fronleichnam", o(60)]);
+  if (has("SL,BY")) list.push(["Mariä Himmelfahrt", new Date(y,7,15)]);
+  if (has("TH")) list.push(["Weltkindertag", new Date(y,8,20)]);
+  if (has("BB,MV,SN,ST,TH,HB,HH,NI,SH")) list.push(["Reformationstag", new Date(y,9,31)]);
+  if (has("BW,BY,NW,RP,SL")) list.push(["Allerheiligen", new Date(y,10,1)]);
+  if (has("SN")) { const d = new Date(y,10,22); while (d.getDay() !== 3) d.setDate(d.getDate()-1); list.push(["Buß- und Bettag", d]); }
+  return list;
+}
+function renderHoliday(){
+  const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const all = [...holidays(now.getFullYear()), ...holidays(now.getFullYear() + 1)].filter(h => h[1] >= t0).sort((a, b) => a[1] - b[1]);
+  const [n, d] = all[0], days = Math.round((d - t0) / 864e5);
+  $("hol").innerHTML = esc(n) + "<em>" + (days === 0 ? "heute" : days === 1 ? "morgen" : "in " + days + " Tagen") + "</em>";
+}
+
+/* ---------- Spruch des Tages ---------- */
+const QUOTES = [
+  ["Einfachheit ist die höchste Stufe der Vollendung.", "Leonardo da Vinci"],
+  ["Der beste Weg, die Zukunft vorauszusagen, ist, sie zu gestalten.", "Peter Drucker"],
+  ["Design ist nicht nur, wie es aussieht. Design ist, wie es funktioniert.", "Steve Jobs"],
+  ["Wer immer tut, was er schon kann, bleibt immer das, was er schon ist.", "Henry Ford"],
+  ["Auch aus Steinen, die einem in den Weg gelegt werden, kann man Schönes bauen.", "Johann Wolfgang von Goethe"],
+  ["Es ist nicht wenig Zeit, die wir haben, sondern es ist viel Zeit, die wir nicht nutzen.", "Seneca"],
+  ["Phantasie ist wichtiger als Wissen, denn Wissen ist begrenzt.", "Albert Einstein"],
+  ["Das Glück deines Lebens hängt von der Beschaffenheit deiner Gedanken ab.", "Marc Aurel"],
+  ["Man muss das Unmögliche versuchen, um das Mögliche zu erreichen.", "Hermann Hesse"],
+  ["Wer kämpft, kann verlieren. Wer nicht kämpft, hat schon verloren.", "Bertolt Brecht"],
+  ["Mut steht am Anfang des Handelns, Glück am Ende.", "Demokrit"],
+  ["In der Ruhe liegt die Kraft.", "Konfuzius"],
+];
+function renderQuote(){
+  const d = new Date(), n = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5), [t, a] = QUOTES[n % QUOTES.length];
+  $("quote").innerHTML = "„" + esc(t) + "“<b>" + esc(a) + "</b>";
+}
+
+/* ---------- Beispieldaten ---------- */
+function demoEvents(){
+  const t = new Date(); t.setHours(0,0,0,0);
+  const at = (d, h, m, dur) => { const s = new Date(t); s.setDate(s.getDate() + d); s.setHours(h, m); return { start: s, end: new Date(s.getTime() + dur * 6e4) }; };
+  return [
+    { title: "Zahnarzt", ...at(0, 9, 30, 45) },
+    { title: "Mittagessen mit Lisa", ...at(0, 12, 30, 60) },
+    { title: "Fußball-Training", ...at(0, 18, 0, 90) },
+    { title: "Müll rausstellen (Gelber Sack)", start: new Date(t.getTime() + 864e5), end: new Date(t.getTime() + 2*864e5), allDay: true },
+    { title: "Team-Meeting", ...at(1, 10, 0, 60) },
+    { title: "Geburtstag Mama", start: new Date(t.getTime() + 3*864e5), end: new Date(t.getTime() + 4*864e5), allDay: true },
+    { title: "Kino: Abendvorstellung", ...at(3, 20, 15, 150) },
+  ];
+}
+function demoWeather(){
+  const now = new Date(); now.setMinutes(0,0,0);
+  const hrs = Array.from({ length: 48 }, (_, i) => new Date(now.getTime() + i * 36e5));
+  const t0 = new Date(); t0.setHours(0,0,0,0);
+  const days = Array.from({ length: 7 }, (_, i) => new Date(t0.getTime() + i * 864e5));
+  const iso = d => dayKey(d) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  return {
+    current: { temperature_2m: 3.4, apparent_temperature: -0.6, relative_humidity_2m: 81, weather_code: 2, wind_speed_10m: 14, is_day: 1 },
+    hourly: { time: hrs.map(iso), temperature_2m: hrs.map((d, i) => 3 + 2.5 * Math.sin((d.getHours() - 9) / 24 * 6.28)),
+      weather_code: hrs.map((_, i) => [2,2,3,3,61,61,3,2,1,0,0,1][i % 12]), precipitation_probability: hrs.map((_, i) => [10,10,30,50,80,70,40,20,0,0,0,10][i % 12]),
+      is_day: hrs.map(d => d.getHours() >= 8 && d.getHours() < 16 ? 1 : 0) },
+    daily: { time: days.map(dayKey), weather_code: [2,61,3,71,0,1,3], temperature_2m_max: [5,4,3,1,2,4,6], temperature_2m_min: [-1,1,0,-3,-5,-2,1],
+      sunrise: days.map(d => dayKey(d) + "T08:14"), sunset: days.map(d => dayKey(d) + "T15:53"), precipitation_probability_max: [20,80,40,60,0,10,30] },
+  };
+}
+
+/* ---------- Status & Einbrennschutz ---------- */
+function status(s){ $("status").textContent = s; }
+// verschiebt alles minimal, damit sich bei OLED-Fernsehern nichts einbrennt
+function shift(){ $("app").style.transform = "translate(" + (Math.random() * 12 - 6) + "px," + (Math.random() * 12 - 6) + "px)"; }
+
+/* ---------- Start ---------- */
+tick(); setInterval(tick, 1000);
+if (window.ResizeObserver) { const calRO = new ResizeObserver(() => fitEvents()); calRO.observe($("cal")); }
+renderHoliday(); renderQuote();
+loadWeather(); setInterval(loadWeather, 15 * 6e4);
+loadCalendar(); setInterval(loadCalendar, 5 * 6e4);
+loadLive(); setInterval(loadLive, 20 * 1000);
+if (DEMO) { renderNow({ title: "Blinding Lights", artist: "The Weeknd", playing: true, progress: 95000, duration: 200000 }); }
+setInterval(shift, 2 * 6e4);
+setInterval(() => { renderHoliday(); renderQuote(); }, 30 * 6e4);
+setTimeout(() => location.reload(), 6 * 36e5);  // alle 6 Std. neu laden (holt Updates)
+}
+</script>
+</body>
+</html>
