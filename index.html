@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Sicherheit: Seite darf nur mit diesen Diensten sprechen, keine fremden Skripte, keine Weitergabe der Adresse -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: https://server.arcgisonline.com https://maps.dwd.de; connect-src https://api.open-meteo.com https://geocoding-api.open-meteo.com https://script.google.com https://script.googleusercontent.com https://www.tagesschau.de https://maps.dwd.de; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>TV-Dashboard</title>
 <meta name="claude:search" content="Ein Dashboard für den Fernseher im dunklen iOS-Stil mit Uhr, Datum, Wetter, Stundenvorhersage, Wochenvorhersage, Terminen, letzten Strava-Trainings, Spotify-Playlists, Sonnenzeiten, nächstem Feiertag und Spruch des Tages. Nur Schwarz und Rot, schmale fette Uhrziffern wie die iPhone-StandBy-Uhr, abgerundete Kacheln wie bei Apple-Widgets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -249,8 +252,8 @@ const CONFIG = {
 /* ===================================================================== */
 
 const q = new URLSearchParams(location.search);
-if (q.get("ort")) { CONFIG.ort = q.get("ort"); CONFIG.lat = CONFIG.lon = null; }
-if (q.get("land")) CONFIG.bundesland = q.get("land").toUpperCase();
+if (q.get("ort")) { CONFIG.ort = q.get("ort").slice(0, 60); CONFIG.lat = CONFIG.lon = null; }
+if (/^[a-z]{2}$/i.test(q.get("land") || "")) CONFIG.bundesland = q.get("land").toUpperCase();
 // Verschlüsselter Link zum Google-Skript. Am Fernseher einmal ?code=DEINCODE an die Adresse hängen,
 // danach merkt sich das Gerät den Link. Ohne Code sieht niemand deine Daten.
 const GESCHUETZT = {"salt":"efnsB2tt/tXZCEODmuGBSg==","iv":"JoFjk4THYHwFMPC0","data":"0mDysGJgp7yud6vqYINJgb+goPZ7WgFNCGkd4g22sGYXX7IE81iGGDov1zlxGvsHH0EGinVAriQ0uWasAi3TXCbTRnlCn54OHlX5GN9XlCggCdwf/WBzylitalOu+Sjtlei/R2UUmz6ixXj8wlLFfA8iUKtUB2V/45R62LOy9rAQob2TVU6tm0vpgMf3i+OZ1t1Cwu8="};
@@ -261,8 +264,11 @@ async function entsperren(pin){
   return new TextDecoder().decode(await C.decrypt({ name: "AES-GCM", iv: b(GESCHUETZT.iv) }, key, b(GESCHUETZT.data)));
 }
 // Alternativ kann der Link direkt per ?kalender=... übergeben werden und wird dann auf dem Gerät gemerkt
-try { if (q.get("kalender")) localStorage.setItem("kalender", q.get("kalender")); CONFIG.kalenderUrl = CONFIG.kalenderUrl || localStorage.getItem("kalender") || ""; }
-catch(e){ if (q.get("kalender")) CONFIG.kalenderUrl = q.get("kalender"); }
+// nur echte Google-Skript-Links annehmen
+const okUrl = u => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?[\w=&%-]*$/.test(u || "");
+const kq = okUrl(q.get("kalender")) ? q.get("kalender") : "";
+try { if (kq) localStorage.setItem("kalender", kq); const ls = localStorage.getItem("kalender"); CONFIG.kalenderUrl = CONFIG.kalenderUrl || (okUrl(ls) ? ls : ""); }
+catch(e){ if (kq) CONFIG.kalenderUrl = kq; }
 const DEMO = q.has("demo");
 
 const $ = id => document.getElementById(id);
@@ -724,9 +730,9 @@ function shift(){ $("app").style.transform = "translate(" + (Math.random() * 12 
 
 /* ---------- Start ---------- */
 async function start(){
-  const code = (q.get("code") || "").trim().toLowerCase();
+  const code = (q.get("code") || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 32);
   if (code && !DEMO) {
-    try { const url = await entsperren(code); CONFIG.kalenderUrl = url; try { localStorage.setItem("kalender", url); } catch(e){}
+    try { const url = await entsperren(code); if (!okUrl(url)) throw 0; CONFIG.kalenderUrl = url; try { localStorage.setItem("kalender", url); } catch(e){}
       history.replaceState(null, "", location.pathname); }
     catch(e){ status("Code falsch – bitte prüfen"); }
   }

@@ -37,6 +37,7 @@ const json = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType
 /* ---------- Dashboard fragt Daten ab ---------- */
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  if (zuOft()) return json({ fehler: 'zu viele Anfragen' });
   if (p.key !== SCHLUESSEL) return json({ fehler: 'falscher Schlüssel' });
   if (p.was === 'live') return json({ nowPlaying: sicher(spotifyJetzt) });
   return json({ events: termine(), strava: sicher(stravaTrainings), spotify: sicher(spotifyPlaylists), news: sicher(nachrichten) });
@@ -50,6 +51,13 @@ function nachrichten() {
   const l = (j.news || []).filter(n => n.title).slice(0, 8).map(n => ({ title: n.title, topline: n.topline || '', date: n.date }));
   cache.put('news', JSON.stringify(l), 900);
   return l;
+}
+
+// Anfragebremse: höchstens 60 Abrufe pro Minute (der Fernseher braucht etwa 4)
+function zuOft() {
+  const c = CacheService.getScriptCache(), k = 'n' + Math.floor(Date.now() / 6e4), n = +(c.get(k) || 0) + 1;
+  c.put(k, String(n), 120);
+  return n > 60;
 }
 
 function sicher(f) { try { return f(); } catch (x) { console.log(x); return null; } }
