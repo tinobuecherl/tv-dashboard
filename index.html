@@ -40,8 +40,21 @@ body.nocur,body.nocur *{cursor:none!important}
   grid-template-columns:1fr 1fr 1fr 1.05fr;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr);
   grid-template-areas:"clock clock clock cal" "now week strava cal" "hours radar spot extra";
   transition:transform 4s ease,opacity 2s ease}
-.card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);
+/* Liquid-Glass-Kacheln */
+:root{--g1:rgba(255,255,255,.075);--g2:rgba(255,255,255,.015);--edge:rgba(245,10,10,.42);--hi:rgba(255,255,255,.16);--sh:rgba(0,0,0,.55);
+  --glow1:rgba(245,10,10,.20);--glow2:rgba(245,10,10,.11)}
+body.light{--g1:rgba(255,255,255,.82);--g2:rgba(255,255,255,.48);--edge:rgba(0,0,0,.13);--hi:rgba(255,255,255,.95);--sh:rgba(0,0,0,.10);
+  --glow1:rgba(245,10,10,.10);--glow2:rgba(0,0,0,.07)}
+body{background-image:radial-gradient(ellipse 45% 55% at 12% 18%,var(--glow1),transparent 70%),
+  radial-gradient(ellipse 40% 50% at 88% 85%,var(--glow2),transparent 70%),
+  radial-gradient(ellipse 35% 40% at 60% 45%,var(--glow2),transparent 70%)}
+.card{background:linear-gradient(145deg,var(--g1),var(--g2));border:3px solid var(--edge);border-radius:var(--r);
+  -webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);
+  box-shadow:inset 0 1.5px 0 var(--hi),inset 0 -1px 0 rgba(255,255,255,.03),0 1vw 2.8vw var(--sh);
   padding:1.5vw 1.7vw;overflow:hidden;position:relative}
+/* Lichtkante oben wie bei Glas */
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(170deg,var(--hi),transparent 22%);opacity:.35}
 h2{margin:0 0 .9vw;font-size:1.1vw;font-weight:700;color:var(--red2);display:flex;align-items:center;gap:.5vw;letter-spacing:.01em}
 h2 svg{width:1.2vw;height:1.2vw}
 .ico{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -686,10 +699,10 @@ function renderWetterlage(){
       if ([56, 57, 66, 67].includes(H.weather_code[i])) eis = 1; });
     const a = [];
     if (eis) a.push("Glatteisregen"); if (schnee >= 0.1) a.push("Schnee"); if (regen >= 0.1) a.push("Regen");
-    art = a.length ? a.join(" & ") : "kein Niederschlag";
+    art = a.length ? a.join(" & ") : "trocken";
   }
   const w = DEMO ? [{ ev: "Glätte" }, { ev: "Frost" }] : WARN;
-  el.innerHTML = '<span><small>Nächste 2 Std.</small> ' + esc(art || "–") + "</span>" +
+  el.innerHTML = '<span><small>2 Std.:</small> ' + esc(art || "–") + "</span>" +
     (w.length ? '<span class="wn"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/></svg>' + esc(w.map(x => x.ev).join(", ")) + "</span>" : '<span class="ok">keine Warnung</span>');
 }
 
