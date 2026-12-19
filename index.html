@@ -175,7 +175,7 @@ h2 svg{width:1.2vw;height:1.2vw}
 #status{position:fixed;right:1.2vw;bottom:.7vw;font-size:.7vw;color:var(--red3)}
 .night #app{opacity:.45}
 #mode{position:fixed;left:50%;top:1.2vw;transform:translateX(-50%);font-size:1.1vw;font-weight:600;color:var(--red);background:var(--bg);border:1.5px solid var(--line);border-radius:3vw;padding:.5vw 1.4vw;opacity:0;transition:opacity .6s;z-index:5}
-#veil{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .32s ease;will-change:opacity}
+#veil{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .7s ease-in-out;will-change:opacity}
 #fs{position:fixed;left:50%;bottom:1.2vw;transform:translateX(-50%);font-size:1vw;color:var(--red2);border:1.5px solid var(--line);border-radius:3vw;padding:.5vw 1.2vw;transition:opacity 1s}
 @media (prefers-reduced-motion:reduce){#app{transition:none}}
 </style>
@@ -320,12 +320,13 @@ function applyMode(d){
   else if (SONNE && SONNE.r.toDateString() === d.toDateString()) hell = d >= SONNE.r && d < SONNE.s;
   else { const h = d.getHours() + d.getMinutes() / 60; hell = h >= 7.5 && h < 16.5; }
   const b = document.body;
+  if (!b.dataset.ready) { b.classList.toggle("light", hell); b.dataset.ready = 1; return; }   // erster Aufruf: sofort
   if (b.classList.contains("light") === hell) return;
-  if (!b.dataset.ready) { b.classList.toggle("light", hell); b.dataset.ready = 1; return; }
   const v = $("veil"); if (v.busy) return; v.busy = 1;
-  v.style.background = getComputedStyle(b).backgroundColor; v.style.opacity = 1;
-  setTimeout(() => { b.classList.toggle("light", hell); v.style.background = hell ? "#fff" : "#000";
-    requestAnimationFrame(() => { v.style.opacity = 0; setTimeout(() => { v.busy = 0; }, 450); }); }, 320);
+  // altes Bild blendet in die neue Farbe über, danach taucht der neue Inhalt auf
+  v.style.background = hell ? "#fff" : "#000"; v.style.opacity = 1;
+  setTimeout(() => { b.classList.toggle("light", hell);
+    setTimeout(() => { v.style.opacity = 0; setTimeout(() => { v.busy = 0; }, 800); }, 60); }, 720);
 }
 let modeT;
 function setMode(m, show){
