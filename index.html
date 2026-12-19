@@ -136,7 +136,7 @@ h2 svg{width:1.2vw;height:1.2vw}
 .nw b{display:block;font-size:1.05vw;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 /* Regenradar */
 #radar{grid-area:radar;display:flex;flex-direction:column}
-#radar h2 .rt{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
+#radar h2 .rt{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 #rmap{flex:1;position:relative;overflow:hidden;border-radius:1.2vw;background:var(--t06)}
 #rmap .lay{position:absolute;left:50%;top:50%}
 #rmap img{position:absolute;width:256px;height:256px;display:block}
@@ -146,6 +146,14 @@ h2 svg{width:1.2vw;height:1.2vw}
 #rmap .lab{z-index:2}
 #rmap .rad{visibility:hidden;filter:grayscale(1) sepia(1) saturate(22) hue-rotate(-38deg) brightness(1.1);opacity:.9}
 #rmap .rad.on{visibility:visible}
+#rmap .wms{left:0;top:0;right:0;bottom:0;z-index:1}
+#rmap .wms img{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:auto}
+#wlage{display:flex;justify-content:space-between;gap:.6vw;margin-top:.6vw;font-size:1vw;font-weight:600;white-space:nowrap}
+#wlage small{font-weight:400;color:var(--red2);margin-right:.2vw}
+#wlage span{overflow:hidden;text-overflow:ellipsis}
+#wlage .wn{display:flex;align-items:center;gap:.3vw;color:var(--acc)}
+#wlage .wn svg{width:1.2vw;height:1.2vw;flex:none}
+#wlage .ok{font-weight:400;color:var(--red2)}
 #rmap .dot{z-index:3;position:absolute;left:50%;top:50%;width:.8vw;height:.8vw;margin:-.4vw 0 0 -.4vw;border-radius:50%;background:var(--acc);box-shadow:0 0 0 .3vw var(--bg)}
 #rmap .lbl{z-index:3;position:absolute;left:50%;top:50%;margin:.6vw 0 0 .8vw;font-size:.85vw;font-weight:600;color:var(--red);text-shadow:0 0 .3vw var(--bg),0 0 .3vw var(--bg)}
 #rmap .src{z-index:3;position:absolute;right:.6vw;bottom:.4vw;font-size:.6vw;color:var(--red3)}
@@ -191,6 +199,7 @@ h2 svg{width:1.2vw;height:1.2vw}
   <section id="radar" class="card">
     <h2><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></svg>Regenradar<span class="rt" id="rtime"></span></h2>
     <div id="rmap"><div class="msg" id="rmsg">Radar wird geladen …</div></div>
+    <div id="wlage"></div>
   </section>
 
   <section id="cal" class="card">
@@ -351,7 +360,7 @@ async function loadWeather(){
       const g = await geo(); name = g.name;
       const u = "https://api.open-meteo.com/v1/forecast?latitude=" + g.lat + "&longitude=" + g.lon +
         "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day" +
-        "&hourly=temperature_2m,weather_code,precipitation_probability,is_day" +
+        "&hourly=temperature_2m,weather_code,precipitation_probability,is_day,rain,showers,snowfall" +
         "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max" +
         "&timezone=auto&forecast_days=7";
       w = await (await fetch(u)).json();
@@ -376,7 +385,7 @@ function renderWeather(w, name){
   $("hum").textContent = Math.round(c.relative_humidity_2m) + " %";
 
   // Stunden: ab jetzt, 12 Stück
-  const now = Date.now(), H = w.hourly;
+  const now = Date.now(), H = w.hourly; WX = H; renderWetterlage();
   let i0 = H.time.findIndex(t => new Date(t).getTime() > now - 36e5); if (i0 < 0) i0 = 0;
   $("hrow").innerHTML = H.time.slice(i0, i0 + 5).map((t, k) => {
     const i = i0 + k, [, a, b] = wmo(H.weather_code[i]), pp = H.precipitation_probability[i];
@@ -585,52 +594,97 @@ function demoNews(){ const t = Date.now(); return [
   { topline: "Fußball", title: "Bayern gewinnt Topspiel und baut Vorsprung aus", date: new Date(t - 72e5) },
   { topline: "Weihnachten", title: "Bahn rechnet mit vollen Zügen an den Feiertagen", date: new Date(t - 1e7) }]; }
 
-/* ---------- Regenradar (RainViewer, letzte Stunde, Karte © Esri) ---------- */
-const RZ = 7;   // Zoomstufe (mehr erlaubt RainViewer kostenlos nicht)
+/* ---------- Regenradar (Deutscher Wetterdienst: Messung + Vorhersage, Karte © Esri) ---------- */
+// zeigt die aktuelle volle Stunde bis eine Stunde später (z. B. 9:00–10:00), alle 10 Min. ein Bild
 let rFrames = [], rIdx = 0, rTimer = null;
-const KZ = 8;   // Zoomstufe der Karte (Radar wird passend vergrößert)
+const KZ = 8;   // Zoomstufe der Karte
+const DWD = "https://maps.dwd.de/geoserver/dwd/wms?service=WMS&version=1.3.0";
 function tileXY(lat, lon, z){ const n = Math.pow(2, z), r = lat * Math.PI / 180;
   return [(lon + 180) / 360 * n, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n]; }
-function radarLayer(cls, url, z){
-  z = z || KZ;
-  const g = $("rmap"), [fx, fy] = tileXY(CONFIG.lat, CONFIG.lon, z), cx = Math.floor(fx), cy = Math.floor(fy);
+const rScale = () => $("rmap").clientHeight / 250;   // Ausschnitt ca. 100 km hoch
+function radarLayer(cls, url){
+  const z = KZ, [fx, fy] = tileXY(CONFIG.lat, CONFIG.lon, z), cx = Math.floor(fx), cy = Math.floor(fy);
   const lay = document.createElement("div"); lay.className = "lay " + cls;
-  // so verschieben, dass der Ort genau in der Mitte liegt; Karte etwas vergrößert
-  // Ausschnitt ca. 100 km hoch (Tirschenreuth bis Straubing)
-  const sc = g.clientHeight / 250 * Math.pow(2, KZ - z);
-  lay.style.transform = "scale(" + sc.toFixed(3) + ") translate(" + (-(fx - cx + 1) * 256) + "px," + (-(fy - cy + 1) * 256) + "px)";
+  lay.style.transform = "scale(" + rScale().toFixed(3) + ") translate(" + (-(fx - cx + 1) * 256) + "px," + (-(fy - cy + 1) * 256) + "px)";
   lay.style.transformOrigin = "0 0";
   let h = "";
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++)
-    h += '<img alt="" style="left:' + ((dx + 1) * 256) + "px;top:" + ((dy + 1) * 256) + 'px" src="' + url(cx + dx, cy + dy, z) + '">';
+    h += '<img alt="" style="left:' + ((dx + 1) * 256) + "px;top:" + ((dy + 1) * 256) + 'px" src="' + url(cx + dx, cy + dy) + '">';
   lay.innerHTML = h; return lay;
 }
-async function loadRadar(){
+// Kartenausschnitt in Web-Mercator-Metern (passend zu den Kacheln)
+function rBox(){
+  const g = $("rmap"), w = g.clientWidth, h = g.clientHeight, R = 6378137;
+  const x = CONFIG.lon * Math.PI / 180 * R, y = Math.log(Math.tan(Math.PI / 4 + CONFIG.lat * Math.PI / 360)) * R;
+  const res = 156543.034 / Math.pow(2, KZ) / rScale();
+  return { w: Math.round(w), h: Math.round(h), bbox: [x - w / 2 * res, y - h / 2 * res, x + w / 2 * res, y + h / 2 * res].map(v => v.toFixed(0)).join(",") };
+}
+function radarZeiten(){
+  const t0 = new Date(); t0.setMinutes(0, 0, 0);
+  return [0, 10, 20, 30, 40, 50, 60].map(m => new Date(t0.getTime() + m * 6e4));
+}
+function loadRadar(){
   if (CONFIG.lat == null) return;
+  const g = $("rmap"); clearInterval(rTimer);
+  g.innerHTML = "";
+  const esri = n => (x, y) => "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/" + n + "/MapServer/tile/" + KZ + "/" + y + "/" + x;
+  g.appendChild(radarLayer("hl-d", esri("World_Dark_Gray_Base")));
+  g.appendChild(radarLayer("hl-l", esri("World_Light_Gray_Base")));
+  const b = rBox(), stamp = Math.floor(Date.now() / 3e5);
+  rFrames = radarZeiten().map(t => {
+    const l = document.createElement("div"); l.className = "lay rad wms";
+    l.innerHTML = '<img alt="" src="' + DWD + "&request=GetMap&layers=dwd:Niederschlagsradar&styles=&crs=EPSG:3857&format=image/png&transparent=true" +
+      "&bbox=" + b.bbox + "&width=" + b.w + "&height=" + b.h + "&time=" + t.toISOString().replace(".000", "") + "&v=" + stamp + '">';
+    g.appendChild(l); return { el: l, time: t };
+  });
+  g.appendChild(radarLayer("lab hl-d", esri("World_Dark_Gray_Reference")));
+  g.appendChild(radarLayer("lab hl-l", esri("World_Light_Gray_Reference")));
+  g.insertAdjacentHTML("beforeend", '<div class="dot"></div><div class="lbl">' + esc(CONFIG.ort) + '</div><div class="src">Radar: DWD · Karte © Esri</div>');
+  rIdx = 0; const step = () => {
+    rFrames.forEach((f, i) => f.el.classList.toggle("on", i === rIdx));
+    const f = rFrames[rIdx];
+    $("rtime").textContent = hm(f.time) + " Uhr" + (f.time > new Date() ? " · Vorhersage" : "");
+    rIdx = (rIdx + 1) % rFrames.length;
+  };
+  step();
+  // letztes Bild etwas länger stehen lassen
+  rTimer = setInterval(() => { if (rIdx === 0 && !rFrames.pause) { rFrames.pause = 1; return; } rFrames.pause = 0; step(); }, 900);
+}
+
+/* ---------- Schnee / Regen / Glätte: DWD-Warnungen + Vorhersage ---------- */
+let WARN = [], WX = null;
+async function loadWarnungen(){
+  if (CONFIG.lat == null || DEMO) { renderWetterlage(); return; }
   try {
-    const j = await (await fetch("https://api.rainviewer.com/public/weather-maps.json", { cache: "no-store" })).json();
-    const past = (j.radar && j.radar.past) || []; if (!past.length) throw 0;
-    const g = $("rmap"); clearInterval(rTimer);
-    g.innerHTML = "";
-    const esri = n => (x, y) => "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/" + n + "/MapServer/tile/" + KZ + "/" + y + "/" + x;
-    g.appendChild(radarLayer("hl-d", esri("World_Dark_Gray_Base")));
-    g.appendChild(radarLayer("hl-l", esri("World_Light_Gray_Base")));
-    rFrames = past.slice(-7).map(f => {
-      const l = radarLayer("rad", (x, y) => j.host + f.path + "/256/" + RZ + "/" + x + "/" + y + "/2/1_0.png", RZ);
-      g.appendChild(l); return { el: l, time: new Date(f.time * 1000) };
-    });
-    g.appendChild(radarLayer("lab hl-d", esri("World_Dark_Gray_Reference")));
-    g.appendChild(radarLayer("lab hl-l", esri("World_Light_Gray_Reference")));
-    g.insertAdjacentHTML("beforeend", '<div class="dot"></div><div class="lbl">' + esc(CONFIG.ort) + '</div><div class="src">RainViewer · Karte © Esri</div>');
-    rIdx = 0; const step = () => {
-      rFrames.forEach((f, i) => f.el.classList.toggle("on", i === rIdx));
-      $("rtime").textContent = hm(rFrames[rIdx].time) + " Uhr";
-      rIdx = (rIdx + 1) % rFrames.length;
-    };
-    step();
-    // letzte Aufnahme länger stehen lassen
-    rTimer = setInterval(() => { if (rIdx === 0 && !rFrames.pause) { rFrames.pause = 1; return; } rFrames.pause = 0; step(); }, 800);
-  } catch(e){ const m = $("rmsg"); if (m) m.textContent = "Radar gerade nicht erreichbar"; }
+    const R = 6378137, x = CONFIG.lon * Math.PI / 180 * R, y = Math.log(Math.tan(Math.PI / 4 + CONFIG.lat * Math.PI / 360)) * R, d = 500;
+    const u = DWD + "&request=GetFeatureInfo&layers=dwd:Warnungen_Gemeinden&query_layers=dwd:Warnungen_Gemeinden&crs=EPSG:3857" +
+      "&bbox=" + [x - d, y - d, x + d, y + d].map(v => v.toFixed(0)).join(",") + "&width=11&height=11&i=5&j=5&info_format=application/json&feature_count=30";
+    const j = await (await fetch(u, { cache: "no-store" })).json(), now = Date.now();
+    const seen = {};
+    WARN = (j.features || []).map(f => f.properties).filter(p => {
+      if (!p || !p.EVENT || seen[p.EVENT]) return false;
+      const on = p.ONSET ? Date.parse(p.ONSET) : 0, ex = p.EXPIRES ? Date.parse(p.EXPIRES) : Infinity;
+      if (ex < now || on > now + 3 * 36e5) return false;
+      return (seen[p.EVENT] = 1);
+    }).map(p => ({ ev: p.EVENT.charAt(0) + p.EVENT.slice(1).toLowerCase(), sev: p.SEVERITY }));
+  } catch(e){ WARN = []; }
+  renderWetterlage();
+}
+function renderWetterlage(){
+  const el = $("wlage"); if (!el) return;
+  let art = "";
+  if (WX) {
+    const now = Date.now(), H = WX; let schnee = 0, regen = 0, eis = 0;
+    H.time.forEach((t, i) => { const ts = new Date(t).getTime(); if (ts < now - 36e5 || ts > now + 2 * 36e5) return;
+      schnee += H.snowfall ? H.snowfall[i] || 0 : 0; regen += (H.rain ? H.rain[i] || 0 : 0) + (H.showers ? H.showers[i] || 0 : 0);
+      if ([56, 57, 66, 67].includes(H.weather_code[i])) eis = 1; });
+    const a = [];
+    if (eis) a.push("Glatteisregen"); if (schnee >= 0.1) a.push("Schnee"); if (regen >= 0.1) a.push("Regen");
+    art = a.length ? a.join(" & ") : "kein Niederschlag";
+  }
+  const w = DEMO ? [{ ev: "Glätte" }, { ev: "Frost" }] : WARN;
+  el.innerHTML = '<span><small>Nächste 2 Std.</small> ' + esc(art || "–") + "</span>" +
+    (w.length ? '<span class="wn"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/></svg>' + esc(w.map(x => x.ev).join(", ")) + "</span>" : '<span class="ok">keine Warnung</span>');
 }
 
 /* ---------- Beispieldaten ---------- */
@@ -683,7 +737,8 @@ tick(); setInterval(tick, 1000);
 if (window.ResizeObserver) { const calRO = new ResizeObserver(() => fitEvents()); calRO.observe($("cal")); }
 renderHoliday();
 loadWeather(); setInterval(loadWeather, 15 * 6e4);
-loadRadar(); setInterval(loadRadar, 10 * 6e4);
+loadRadar(); setInterval(loadRadar, 5 * 6e4);
+loadWarnungen(); setInterval(loadWarnungen, 10 * 6e4);
 loadNews(); setInterval(loadNews, 15 * 6e4);
 start();
 if (DEMO) { renderNow({ title: "Blinding Lights", artist: "The Weeknd", playing: true, progress: 95000, duration: 200000 }); }
