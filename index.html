@@ -28,7 +28,6 @@
 /* heller Modus: weißer Hintergrund, schwarze Schrift, rote Akzente */
 body.light{--bg:#fff;--card:#fff;--line:rgba(0,0,0,.16);--red:#000;--red2:rgba(0,0,0,.85);--red3:rgba(0,0,0,.6);
   --t06:rgba(0,0,0,.045);--t12:rgba(0,0,0,.1);--t16:rgba(245,10,10,.12);color-scheme:light}
-body{transition:background-color 1.5s ease,color 1.5s ease}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--red);overflow:hidden;
@@ -49,7 +48,6 @@ body{background-image:radial-gradient(ellipse 45% 55% at 12% 18%,var(--glow1),tr
   radial-gradient(ellipse 40% 50% at 88% 85%,var(--glow2),transparent 70%),
   radial-gradient(ellipse 35% 40% at 60% 45%,var(--glow2),transparent 70%)}
 .card{background:linear-gradient(145deg,var(--g1),var(--g2));border:3px solid var(--edge);border-radius:var(--r);
-  -webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);
   box-shadow:inset 0 1.5px 0 var(--hi),inset 0 -1px 0 rgba(255,255,255,.03),0 1vw 2.8vw var(--sh);
   padding:1.5vw 1.7vw;overflow:hidden;position:relative}
 /* Lichtkante oben wie bei Glas */
@@ -128,14 +126,14 @@ h2 svg{width:1.2vw;height:1.2vw}
 #spot{grid-area:spot;display:flex;flex-direction:column}
 #np{display:flex;align-items:center;gap:.9vw;padding-bottom:.8vw;border-bottom:1px solid var(--line);margin-bottom:.5vw}
 #np .eq{display:flex;align-items:flex-end;gap:.25vw;height:2vw;width:2vw}
-#np .eq i{flex:1;background:var(--acc);border-radius:1vw;animation:eq 1s ease-in-out infinite alternate}
-#np .eq i:nth-child(2){animation-delay:-.4s}#np .eq i:nth-child(3){animation-delay:-.7s}
-#np.off .eq i{animation:none;height:25%;background:var(--red3)}
-@keyframes eq{from{height:20%}to{height:100%}}
+#np .eq i{flex:1;height:100%;background:var(--acc);border-radius:1vw;transform-origin:50% 100%;will-change:transform;animation:eq .9s ease-in-out infinite alternate}
+#np .eq i:nth-child(2){animation-duration:.7s;animation-delay:-.4s}#np .eq i:nth-child(3){animation-duration:1.1s;animation-delay:-.7s}
+#np.off .eq i{animation:none;transform:scaleY(.25);background:var(--red3)}
+@keyframes eq{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
 #np .tt{font-size:1.2vw;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #np .ar{font-size:.9vw;color:var(--red2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #np .pr{height:.3vw;border-radius:1vw;background:var(--red3);margin-top:.45vw;overflow:hidden}
-#np .pr i{display:block;height:100%;background:var(--acc)}
+#np .pr i{display:block;height:100%;background:var(--acc);transform-origin:0 50%;transform:scaleX(0);will-change:transform}
 .pl{display:flex;justify-content:space-between;gap:.8vw;padding:.42vw 0;font-size:1.05vw;font-weight:600}
 .pl span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl span:last-child{color:var(--red2);font-weight:400;white-space:nowrap}
@@ -177,6 +175,7 @@ h2 svg{width:1.2vw;height:1.2vw}
 #status{position:fixed;right:1.2vw;bottom:.7vw;font-size:.7vw;color:var(--red3)}
 .night #app{opacity:.45}
 #mode{position:fixed;left:50%;top:1.2vw;transform:translateX(-50%);font-size:1.1vw;font-weight:600;color:var(--red);background:var(--bg);border:1.5px solid var(--line);border-radius:3vw;padding:.5vw 1.4vw;opacity:0;transition:opacity .6s;z-index:5}
+#veil{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .32s ease;will-change:opacity}
 #fs{position:fixed;left:50%;bottom:1.2vw;transform:translateX(-50%);font-size:1vw;color:var(--red2);border:1.5px solid var(--line);border-radius:3vw;padding:.5vw 1.2vw;transition:opacity 1s}
 @media (prefers-reduced-motion:reduce){#app{transition:none}}
 </style>
@@ -244,6 +243,7 @@ h2 svg{width:1.2vw;height:1.2vw}
 <div id="status"></div>
 <div id="fs">OK drücken für Vollbild · danach OK = Hell / Dunkel</div>
 <div id="mode"></div>
+<div id="veil"></div>
 
 <script>
 {
@@ -319,7 +319,13 @@ function applyMode(d){
   else if (modus === "dunkel") hell = false;
   else if (SONNE && SONNE.r.toDateString() === d.toDateString()) hell = d >= SONNE.r && d < SONNE.s;
   else { const h = d.getHours() + d.getMinutes() / 60; hell = h >= 7.5 && h < 16.5; }
-  document.body.classList.toggle("light", hell);
+  const b = document.body;
+  if (b.classList.contains("light") === hell) return;
+  if (!b.dataset.ready) { b.classList.toggle("light", hell); b.dataset.ready = 1; return; }
+  const v = $("veil"); if (v.busy) return; v.busy = 1;
+  v.style.background = getComputedStyle(b).backgroundColor; v.style.opacity = 1;
+  setTimeout(() => { b.classList.toggle("light", hell); v.style.background = hell ? "#fff" : "#000";
+    requestAnimationFrame(() => { v.style.opacity = 0; setTimeout(() => { v.busy = 0; }, 450); }); }, 320);
 }
 let modeT;
 function setMode(m, show){
@@ -547,8 +553,15 @@ function renderNow(n){
   $("np").classList.toggle("off", !(n && n.playing));
   $("np").querySelector(".tt").textContent = on ? n.title : "Gerade läuft nichts";
   $("np").querySelector(".ar").textContent = on ? n.artist + (n.playing ? "" : " · pausiert") : " ";
-  $("np").querySelector(".pr i").style.width = on && n.duration ? (n.progress / n.duration * 100) + "%" : "0";
+  NP = on && n.duration ? { p: n.progress, d: n.duration, t: performance.now(), play: !!n.playing } : null;
+  if (!NP) $("np").querySelector(".pr i").style.transform = "scaleX(0)";
 }
+let NP = null;
+(function prLoop(){
+  if (NP) { const p = Math.min(1, (NP.p + (NP.play ? performance.now() - NP.t : 0)) / NP.d);
+    $("np").querySelector(".pr i").style.transform = "scaleX(" + p.toFixed(4) + ")"; }
+  setTimeout(() => requestAnimationFrame(prLoop), 250);
+})();
 function demoSpotify(){ return { playlists: [{ name: "Laufen – Tempo", tracks: 48 }, { name: "Chill am Abend", tracks: 112 }, { name: "Deutschrap Mix", tracks: 75 }, { name: "Lieblingssongs", tracks: 320 }, { name: "Weihnachten", tracks: 64 }] }; }
 
 /* ---------- Spotify live (läuft gerade) ---------- */
