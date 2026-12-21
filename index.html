@@ -641,14 +641,20 @@ return {session,sessionPlain,ctx,START,RACE,PHASES,fmtMin,r5,iso,addD,monday};
 let STRAVA = null, TKEY = null;
 async function loadCalendar(){
   let evs = [], note = "7 Tage";
+  // jede Karte einzeln absichern: ein Fehler in einer Karte darf die anderen nicht blockieren
+  const tryR = (box, f) => { try { f(); } catch (x) { console.log(x); if (box && $(box)) $(box).innerHTML = '<div class="empty">Fehler: ' + esc(String(x && x.message || x)).slice(0, 120) + "</div>"; } };
   try {
     if (CONFIG.kalenderUrl && !DEMO) {
-      const data = await (await fetch(CONFIG.kalenderUrl)).json();
+      let data;
+      try { data = await (await fetch(CONFIG.kalenderUrl)).json(); }
+      catch (x) { throw new Error("Google-Skript nicht erreichbar (" + String(x && x.message || x).slice(0, 60) + ")"); }
+      if (data && data.fehler) throw new Error("Google-Skript: " + data.fehler);
       const list = Array.isArray(data) ? data : (data.events || []);
       if (!Array.isArray(data)) {
-        renderStrava(data.strava); renderSpotify(data.spotify);
-        if (data.news && data.news.length) { newsVomSkript = data.news; if (!newsDirekt) renderNews(data.news); }
         if (data.trainingKey && !TKEY) { TKEY = data.trainingKey; loadTraining(); }
+        tryR("acts", () => renderStrava(data.strava));
+        tryR("pls", () => renderSpotify(data.spotify));
+        tryR(null, () => { if (data.news && data.news.length) { newsVomSkript = data.news; if (!newsDirekt) renderNews(data.news); } });
       }
       evs = list.map(e => ({ title: e.title, start: new Date(e.start), end: new Date(e.end), allDay: e.allDay }));
     } else { evs = demoEvents(); note = "Beispiel"; renderStrava(demoStrava()); renderSpotify(demoSpotify()); }
@@ -656,8 +662,10 @@ async function loadCalendar(){
   } catch (e) {
     try { evs = (JSON.parse(localStorage.getItem("cal")) || []).map(x => ({ ...x, start: new Date(x.start), end: new Date(x.end) })); } catch(_){}
     note = "offline";
+    const msg = String(e && e.message || e).slice(0, 140);
+    if (!STRAVA) $("acts").innerHTML = '<div class="empty">' + esc(msg) + "</div>";
   }
-  renderCalendar(evs); $("calNote").textContent = note;
+  tryR("events", () => renderCalendar(evs)); $("calNote").textContent = note;
 }
 function renderCalendar(evs){
   const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()),
@@ -698,7 +706,7 @@ const km = m => de1(m / 1000) + " km";
 function renderStrava(st){
   if (!st || !st.activities) { $("acts").innerHTML = '<div class="empty">Strava noch nicht verbunden</div>'; $("sweek").innerHTML = ""; return; }
   const acts = st.activities.map(a => ({ ...a, start: new Date(a.start) })).sort((a, b) => b.start - a.start);
-  STRAVA = acts; renderTraining();
+  STRAVA = acts;
   const now = new Date(), mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
   const wk = acts.filter(a => a.start >= mon);
   if (!$("sweek").children.length) $("sweek").innerHTML =
@@ -716,6 +724,7 @@ function renderStrava(st){
     return '<div class="act"><div class="sq sm" style="--sc:' + SPC[ic] + '">' + svg(ic) + '</div><div style="flex:1"><div class="n">' + esc(a.name || label) + '</div><div class="w">' +
       esc(when + " · " + label) + '</div></div><div class="v num">' + esc(main) + "<small>" + esc(sub) + "</small></div></div>";
   }).join("");
+  renderTraining();
 }
 function demoStrava(){
   const d = n => { const x = new Date(); x.setDate(x.getDate() - n); x.setHours(17, 30, 0, 0); return x.toISOString(); };
@@ -825,7 +834,7 @@ async function loadTraining(){
     const f = await (await fetch(CONFIG.trainingUrl + "?t=" + Math.floor(Date.now() / 6e4), { cache: "no-store" })).json();
     T = await entschluesseln(f, TKEY); T_ERR = "";
     try { localStorage.setItem("trainingStand", T.erstellt || ""); } catch(e){}
-  } catch(e){ T_ERR = "Erholungsdaten gerade nicht lesbar"; }
+  } catch(e){ console.log(e); T_ERR = "Erholungsdaten nicht lesbar (" + String(e && (e.name !== "Error" && e.name || e.message) || e).slice(0, 60) + ")"; }
   renderTraining();
 }
 
@@ -855,6 +864,11 @@ const ddmm = d => WDs[d.getDay()] + " " + d.getDate() + "." + (d.getMonth() + 1)
 const catOf = t => (SPORT[t] || ["", "gym"])[1];
 
 function renderTraining(){
+  try { renderTraining0(); } catch (x) { console.log(x);
+    const m = "Fehler: " + String(x && x.message || x).slice(0, 120);
+    try { $("trSub").textContent = m; $("heBody").innerHTML = '<div class="empty">' + esc(m) + "</div>"; } catch(_){} }
+}
+function renderTraining0(){
   const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), key = dayKey(t0);
   const sh = T && T.schichten, notes = (T && T.notizen) || {};
   let s = PLAN.session(t0, sh); const plan = s.title + (s.dur ? " · " + s.dur : "");
