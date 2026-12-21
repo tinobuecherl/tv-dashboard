@@ -4,247 +4,288 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Sicherheit: Seite darf nur mit diesen Diensten sprechen, keine fremden Skripte, keine Weitergabe der Adresse -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: https://server.arcgisonline.com https://maps.dwd.de; connect-src https://api.open-meteo.com https://geocoding-api.open-meteo.com https://script.google.com https://script.googleusercontent.com https://www.tagesschau.de https://maps.dwd.de; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src https://api.open-meteo.com https://geocoding-api.open-meteo.com https://script.google.com https://script.googleusercontent.com https://www.tagesschau.de https://maps.dwd.de https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>TV-Dashboard</title>
-<meta name="claude:search" content="Ein Dashboard für den Fernseher im dunklen iOS-Stil mit Uhr, Datum, Wetter, Stundenvorhersage, Wochenvorhersage, Terminen, letzten Strava-Trainings, Spotify-Playlists, Sonnenzeiten, nächstem Feiertag und Spruch des Tages. Nur Schwarz und Rot, schmale fette Uhrziffern wie die iPhone-StandBy-Uhr, abgerundete Kacheln wie bei Apple-Widgets.">
+<meta name="claude:search" content="Fernseher-Dashboard im iOS-Stil mit Liquid Glass: große Uhr, Wetter, Stunden, 7 Tage, Training heute aus dem Trailplan, Gesundheit aus Garmin (Readiness, HRV, Ruhepuls, Schlaf), letzte Strava-Trainings, Termine, Spotify und Nachrichten. Nacht nur Schwarz und Rot, Tag hell mit iOS-Farbcodes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Antonio:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-/* ======= Farben: hier anpassen ======= */
+/* ================= Themes ================= */
+/* Nacht: nur Schwarz und Rot */
 :root{
-  --bg:#000;
-  --card:#000;
-  --line:rgba(245,10,10,.28);
-  --red:#f50a0a;          /* Rot wie die iPhone-StandBy-Uhr */
-  --red2:rgba(245,10,10,.68); /* gedämpftes Rot für Nebentexte */
-  --red3:rgba(245,10,10,.36);
-  --acc:#f50a0a;          /* Akzent (Balken, Markierungen) */
-  --t06:rgba(245,10,10,.06); --t12:rgba(245,10,10,.12); --t16:rgba(245,10,10,.16);
-  --r:2.2vw;              /* Eckenradius der Kacheln */
-  --gap:1.4vw;
+  --bg:#050505; --bgimg:none;
+  --b1:#5a0a0a; --b2:#3a0000; --b3:#4a0606;
+  --g1:rgba(255,40,40,.06); --g2:rgba(255,40,40,.02); --solid:rgba(26,4,4,.92);
+  --edge:rgba(255,59,48,.55); --edgeT:rgba(255,90,80,.7); --edgeB:rgba(255,59,48,.28);
+  --hl:rgba(255,90,80,.35); --dk:rgba(0,0,0,.55);
+  --shadow:0 0 28px rgba(255,40,40,.18),0 18px 50px rgba(0,0,0,.55);
+  --in:rgba(255,40,40,.05); --inEdge:rgba(255,59,48,.16);
+  --fg:#ff3b30; --muted:rgba(255,59,48,.62); --label:rgba(255,59,48,.45); --line:rgba(255,59,48,.10);
+  --blue:#ff3b30; --teal:#ff3b30; --green:#ff3b30; --orange:#ff3b30; --red:#ff3b30;
+  --icfg:#120101; --sym:#050505;
+  --track:rgba(255,59,48,.16);
   color-scheme:dark;
 }
-/* heller Modus: weißer Hintergrund, schwarze Schrift, rote Akzente */
-body.light{--bg:#fff;--card:#fff;--line:rgba(0,0,0,.16);--red:#000;--red2:rgba(0,0,0,.85);--red3:rgba(0,0,0,.6);
-  --t06:rgba(0,0,0,.045);--t12:rgba(0,0,0,.1);--t16:rgba(245,10,10,.12);color-scheme:light}
+/* Tag: hell mit Farbcodes */
+body.day{
+  --bg:#eef1f6; --bgimg:linear-gradient(180deg,#eef1f6,#f8f9fb);
+  --b1:#b9d6ff; --b2:#bdf0dc; --b3:#d3e4ff;
+  --g1:rgba(255,255,255,.72); --g2:rgba(255,255,255,.52); --solid:rgba(255,255,255,.94);
+  --edge:rgba(255,255,255,.85); --edgeT:#fff; --edgeB:rgba(255,255,255,.45);
+  --hl:#fff; --dk:rgba(20,30,60,.05);
+  --shadow:0 10px 40px rgba(20,30,60,.10);
+  --in:rgba(11,13,18,.035); --inEdge:rgba(255,255,255,.7);
+  --fg:#0b0d12; --muted:#6b7280; --label:#8b919b; --line:rgba(11,13,18,.08);
+  --blue:#007aff; --teal:#30b0c7; --green:#34c759; --orange:#ff9500; --red:#ff3b30;
+  --sym:#fff; --track:rgba(11,13,18,.08);
+  color-scheme:light;
+}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--red);overflow:hidden;
-  font-family:"Barlow","SF Pro Rounded",ui-rounded,-apple-system,"Helvetica Neue",Arial,sans-serif;
-  -webkit-font-smoothing:antialiased}
+html,body{height:100%;margin:0}
+body{background:var(--bg);background-image:var(--bgimg);color:var(--fg);overflow:hidden;
+  font-family:-apple-system,"SF Pro Display","Inter",system-ui,sans-serif;font-size:22px;line-height:1.3;
+  -webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
 body.nocur,body.nocur *{cursor:none!important}
-/* leichtes rotes Leuchten im Hintergrund */
-#app{position:relative;height:100vh;padding:2.4vw 2.6vw;display:grid;gap:var(--gap);
-  grid-template-columns:1fr 1fr 1fr 1.05fr;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr);
-  grid-template-areas:"clock clock clock cal" "now week strava cal" "hours radar spot extra";
-  transition:transform 4s ease,opacity 2s ease}
-/* Liquid-Glass-Kacheln */
-:root{--g1:rgba(255,255,255,.075);--g2:rgba(255,255,255,.015);--edge:rgba(245,10,10,.42);--hi:rgba(255,255,255,.16);--sh:rgba(0,0,0,.55);
-  --glow1:rgba(245,10,10,.20);--glow2:rgba(245,10,10,.11)}
-body.light{--g1:rgba(255,255,255,.82);--g2:rgba(255,255,255,.48);--edge:rgba(0,0,0,.13);--hi:rgba(255,255,255,.95);--sh:rgba(0,0,0,.10);
-  --glow1:rgba(245,10,10,.10);--glow2:rgba(0,0,0,.07)}
-body{background-image:radial-gradient(ellipse 45% 55% at 12% 18%,var(--glow1),transparent 70%),
-  radial-gradient(ellipse 40% 50% at 88% 85%,var(--glow2),transparent 70%),
-  radial-gradient(ellipse 35% 40% at 60% 45%,var(--glow2),transparent 70%)}
-.card{background:linear-gradient(145deg,var(--g1),var(--g2));border:3px solid var(--edge);border-radius:var(--r);
-  box-shadow:inset 0 1.5px 0 var(--hi),inset 0 -1px 0 rgba(255,255,255,.03),0 1vw 2.8vw var(--sh);
-  padding:1.5vw 1.7vw;overflow:hidden;position:relative}
-/* Lichtkante oben wie bei Glas */
-.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(170deg,var(--hi),transparent 22%);opacity:.35}
-h2{margin:0 0 .9vw;font-size:1.1vw;font-weight:700;color:var(--red2);display:flex;align-items:center;gap:.5vw;letter-spacing:.01em}
-h2 svg{width:1.2vw;height:1.2vw}
-.ico{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.num,b,.hero{font-variant-numeric:tabular-nums}
 
-/* Uhr */
-#clock{grid-area:clock;display:flex;align-items:flex-end;justify-content:space-between;padding:0 .4vw .5vw}
-#time{font-family:"Antonio","Barlow Condensed",sans-serif;font-size:13vw;line-height:.86;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;margin-top:-.6vw}
-#time .s{font-size:3vw;font-weight:300;letter-spacing:0;color:var(--red2);margin-left:.6vw}
-#date{text-align:right;padding-bottom:.8vw}
-#date .d{font-size:2.6vw;font-weight:700;text-transform:uppercase;line-height:1.1}
-#date .m{font-size:1.4vw;color:var(--red2);margin-top:.4vw}
+/* Bühne: immer 1920×1080, wird auf den Bildschirm skaliert */
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}
+/* Farbflecken hinter dem Glas (bewegen sich ganz langsam, 60 s pro Zyklus) */
+#bgfx{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.blob{position:absolute;border-radius:50%;will-change:transform;opacity:.9}
+.blob.a{width:1300px;height:1300px;left:-260px;top:-420px;background:radial-gradient(closest-side,var(--b1),transparent);animation:d1 30s ease-in-out infinite alternate}
+.blob.b{width:1200px;height:1200px;right:-300px;bottom:-480px;background:radial-gradient(closest-side,var(--b2),transparent);animation:d2 30s ease-in-out infinite alternate}
+.blob.c{width:1000px;height:1000px;left:640px;top:240px;background:radial-gradient(closest-side,var(--b3),transparent);opacity:.7;animation:d3 30s ease-in-out infinite alternate}
+@keyframes d1{to{transform:translate(260px,180px)}}
+@keyframes d2{to{transform:translate(-280px,-140px)}}
+@keyframes d3{to{transform:translate(-220px,120px)}}
+
+#app{position:absolute;left:48px;top:48px;width:1824px;height:984px;display:grid;gap:24px;
+  grid-template-columns:repeat(4,1fr);grid-template-rows:248px 392px 296px;
+  grid-template-areas:"clock clock wx hours" "train health strava cal" "week spot news cal";
+  transition:transform 4s ease,opacity 2s ease}
+#top{grid-area:1/1/2/5;display:grid;grid-template-columns:1fr 520px 520px;gap:24px}
+
+/* ================= Liquid Glass ================= */
+.card{position:relative;border-radius:28px;padding:28px;overflow:hidden;
+  background:linear-gradient(135deg,var(--g1),var(--g2));
+  border:1px solid var(--edge);border-top-color:var(--edgeT);border-bottom-color:var(--edgeB);
+  box-shadow:inset 0 1px 0 var(--hl),inset 0 -1px 0 var(--dk),var(--shadow);
+  -webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);
+  display:flex;flex-direction:column;
+  animation:rise .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 70ms)}
+@keyframes rise{from{opacity:0;transform:translateY(28px)}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card{background:var(--solid)}}
+html.noglass .card{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--solid)}
+.inner{border-radius:18px;background:var(--in);box-shadow:inset 0 0 0 1px var(--inEdge)}
+
+/* Kartenkopf */
+.ch{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:14px;flex:none}
+.ch h2{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:17px;color:var(--muted);white-space:nowrap;flex:none}
+.lbl{font-size:15px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mut{color:var(--muted)}
+.empty{font-size:20px;color:var(--muted)}
+.ico{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hero{font-weight:800;letter-spacing:-.03em;line-height:.92}
+.unit{font-weight:600;letter-spacing:-.01em;color:var(--muted);margin-left:10px}
+.pill{display:inline-flex;align-items:center;height:34px;padding:0 16px;border-radius:999px;font-size:17px;font-weight:700;white-space:nowrap;
+  color:var(--pc,var(--muted));background:color-mix(in srgb,var(--pc,var(--muted)) 18%,transparent)}
+@supports not (background:color-mix(in srgb,red 18%,transparent)){.pill{background:var(--in)}}
+.sq{flex:none;width:64px;height:64px;border-radius:16px;display:grid;place-items:center;color:var(--sym);
+  background:linear-gradient(160deg,var(--sc,var(--blue)),var(--sc,var(--blue)));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(0,0,0,.18)}
+.sq svg{width:34px;height:34px;stroke-width:2.1}
+.sq.sm{width:52px;height:52px;border-radius:14px}.sq.sm svg{width:28px;height:28px}
+.sq.dim{background:var(--track);color:var(--muted);box-shadow:none}
+.row{display:flex;align-items:center;gap:16px}
+.hr{height:1px;background:var(--line);margin:0}
+
+/* ================= Kopf: Uhr ================= */
+#clock{display:flex;flex-direction:column;justify-content:flex-end;padding:0 4px 6px}
+#clock .lbl{font-size:18px;margin-bottom:6px}
+#time{font-size:168px;font-weight:800;letter-spacing:-.045em;line-height:.86;font-variant-numeric:tabular-nums}
+#date{font-size:30px;font-weight:600;letter-spacing:-.01em;margin-top:14px;color:var(--muted);white-space:nowrap}
+#date b{color:var(--fg);font-weight:700}
 
 /* Wetter jetzt */
-#now{grid-area:now;display:flex;flex-direction:column}
-#now .main{display:flex;align-items:center;gap:1vw;margin-top:.2vw}
-#now .t{font-family:"Antonio","Barlow Condensed",sans-serif;font-size:4.8vw;font-weight:700;line-height:1;letter-spacing:-.03em}
-#now .big svg{width:4.2vw;height:4.2vw}
-#now .desc{font-size:1.5vw;font-weight:500;margin-top:.3vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#now .hl{font-size:1.2vw;font-weight:400;color:var(--red2);margin-left:.5vw;white-space:nowrap}
-#now .meta{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:.5vw .6vw;padding-top:.7vw;border-top:1px solid var(--line)}
-.kv span{display:block;font-size:.85vw;color:var(--red2)}
-.kv b{font-size:1.3vw;font-weight:500;display:block}
-.kv em{display:block;font-style:normal;margin-top:.15vw;font-size:.95vw;color:var(--red2)}
-
-/* Woche */
-#week{grid-area:week}
-.day{display:grid;grid-template-columns:3.2vw 1.9vw 2.4vw 1fr 2.4vw;align-items:center;gap:.6vw;
-  padding:.22vw 0;border-bottom:1px solid var(--line);font-size:1.1vw}
-.day:last-child{border-bottom:0}
-.day svg{width:1.6vw;height:1.6vw}
-.day .lo{color:var(--red2);text-align:right}
-.bar{height:.45vw;border-radius:1vw;background:var(--t12);position:relative}
-.bar i{position:absolute;top:0;bottom:0;border-radius:1vw;background:var(--acc)}
+#wx .body{display:flex;align-items:center;gap:28px;flex:1}
+#wx .t{font-size:112px;letter-spacing:-.04em}
+#wx .side{display:flex;flex-direction:column;gap:4px;font-size:20px;color:var(--muted);white-space:nowrap}
+#wx .side .d{display:flex;align-items:center;gap:10px;font-size:26px;color:var(--fg);font-weight:700;margin-bottom:2px}
+#wx .side .d svg{width:36px;height:36px}
+#wx .warn{color:var(--orange);font-weight:700}
 
 /* Stunden */
-#hours{grid-area:hours;display:flex;flex-direction:column}
-#hrow{flex:1;align-items:center;display:grid;grid-template-columns:repeat(5,1fr);gap:.3vw;text-align:center}
-.h{display:flex;flex-direction:column;align-items:center;gap:.7vw;font-size:1.6vw;font-weight:500}
-.h small{font-size:1vw;font-weight:400;color:var(--red2)}
-.h svg{width:2.7vw;height:2.7vw}
-.h .p{font-size:.85vw;font-weight:400;color:var(--red2);min-height:1em}
+#hrow{flex:1;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center}
+.h{display:flex;flex-direction:column;align-items:center;gap:4px}
+.h small{font-size:17px;color:var(--muted);font-weight:600}
+.h svg{width:40px;height:40px}
+.h b{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.h .p{font-size:15px;font-weight:700;color:var(--blue);min-height:18px}
 
-/* Kalender */
-#cal{grid-area:cal;display:flex;flex-direction:column}
-#events{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:.2vw}
-.dh{font-size:.95vw;font-weight:600;color:var(--red2);margin:.9vw 0 .3vw}
-.dh:first-child{margin-top:0}
-.ev{display:grid;grid-template-columns:.32vw 1fr auto;gap:.9vw;align-items:center;
-  background:var(--t06);border-radius:1vw;padding:.75vw .9vw}
-.ev .c{align-self:stretch;border-radius:1vw;background:var(--acc)}
-.ev.past .c{background:var(--red3)}
-.ev .ti{font-size:1.3vw;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ev .wh{font-size:1vw;color:var(--red2);text-align:right;font-variant-numeric:tabular-nums}
-.ev.now{background:var(--t16)}
-.ev.past{opacity:.4}
-.empty{color:var(--red2);font-size:1.2vw}
-.note{font-size:.8vw;color:var(--red3);margin-top:.6vw}
+/* ================= Training heute ================= */
+#train .unitrow{display:flex;gap:20px;align-items:flex-start}
+#train .lbl{margin:2px 0 4px}
+#train .tt{font-size:32px;font-weight:800;letter-spacing:-.025em;line-height:1.08;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#train .tm{font-size:20px;color:var(--muted);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#train .hint{margin-top:14px;padding:12px 16px;font-size:18px;line-height:1.35;color:var(--muted)}
+#train .hint b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:20px;margin-bottom:2px;color:var(--fg)}
+#train .hint span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dots{display:flex;justify-content:space-between;margin-top:auto;padding:0 4px}
+.dots div{display:flex;flex-direction:column;align-items:center;gap:3px;width:44px;font-size:15px;color:var(--label);font-weight:600;line-height:1.1}
+.dots div small{font-size:13px;font-weight:500}
+.dots i{width:16px;height:16px;border-radius:50%;background:var(--track)}
+.dots .on i{background:var(--green)}
+.dots .rest i{background:transparent;box-shadow:inset 0 0 0 2px var(--track)}
+.dots .inj i{background:transparent;box-shadow:inset 0 0 0 2px var(--red)}
+.dots .cur{color:var(--fg)}
+.dots .cur i{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--fg)}
+.dots .cur.rest i,.dots .cur.inj i{box-shadow:inset 0 0 0 2px var(--red),0 0 0 3px var(--bg),0 0 0 5px var(--fg)}
 
-/* Extras */
-/* Strava */
-#strava{grid-area:strava;display:flex;flex-direction:column}
-#sweek{display:flex;gap:1.1vw;margin-bottom:.7vw}
-#sweek .kv b{font-size:1.25vw;font-weight:700}
-.act{display:grid;grid-template-columns:2.2vw 1fr auto;gap:.8vw;align-items:center;padding:.4vw 0;border-top:1px solid var(--line)}
-.act svg{width:1.9vw;height:1.9vw}
-.act .n{font-size:1.1vw;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.act .w{font-size:.85vw;color:var(--red2)}
-.act .v{text-align:right;font-size:1.15vw;font-weight:700;font-variant-numeric:tabular-nums}
-.act .v small{display:block;font-size:.85vw;font-weight:400;color:var(--red2)}
-/* Spotify */
-#spot{grid-area:spot;display:flex;flex-direction:column}
-#np{display:flex;align-items:center;gap:.9vw;padding-bottom:.8vw;border-bottom:1px solid var(--line);margin-bottom:.5vw}
-#np .eq{display:flex;align-items:flex-end;gap:.25vw;height:2vw;width:2vw}
-#np .eq i{flex:1;height:100%;background:var(--acc);border-radius:1vw;transform-origin:50% 100%;will-change:transform;animation:eq .9s ease-in-out infinite alternate}
+/* ================= Gesundheit ================= */
+#health .herorow{display:flex;align-items:baseline;margin-top:8px}
+#health .hero{font-size:96px}
+#health .unit{font-size:26px}
+.seg{display:flex;gap:6px;margin:12px 0 8px}
+.seg i{flex:1;height:10px;border-radius:5px;background:var(--track)}
+.seg i.on{background:var(--sc,var(--green))}
+.vals{display:flex;flex-direction:column}
+.vals .v{display:flex;align-items:center;gap:14px;height:44px;border-top:1px solid var(--line)}
+.vals .v svg{width:26px;height:26px;color:var(--muted);flex:none}
+.vals .v span{font-size:21px;font-weight:700;flex:1}
+.vals .v b{font-size:26px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.vals .v b small{font-size:17px;font-weight:600;color:var(--muted);margin-left:4px}
+.vals .v em{font-style:normal;font-size:17px;color:var(--muted);width:92px;text-align:right;white-space:nowrap}
+
+/* ================= Strava ================= */
+#sweek{display:flex;gap:12px;margin-bottom:10px}
+#sweek .inner{flex:1;padding:10px 14px}
+#sweek .inner b{display:block;font-size:28px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
+#sweek .inner span{font-size:15px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--label)}
+.act{display:flex;align-items:center;gap:16px;height:62px;border-top:1px solid var(--line)}
+.act .n{font-size:21px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act .w{font-size:16px;color:var(--muted);white-space:nowrap}
+.act .v{margin-left:auto;text-align:right;font-size:24px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.act .v small{display:block;font-size:16px;font-weight:500;color:var(--muted);letter-spacing:0}
+
+/* ================= Termine ================= */
+#events{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:8px}
+.dh{margin:14px 0 2px}.dh:first-child{margin-top:0}
+.ev{display:grid;grid-template-columns:6px 1fr auto;gap:16px;align-items:center;padding:14px 16px}
+.ev .c{align-self:stretch;border-radius:3px;background:var(--blue)}
+.ev .ti{font-size:21px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev .wh{font-size:17px;color:var(--muted);text-align:right;line-height:1.25;white-space:nowrap}
+.ev.now .c{background:var(--green)}
+.ev.past{opacity:.45}
+
+/* ================= 7 Tage ================= */
+#days{flex:1;display:flex;flex-direction:column;justify-content:space-between}
+.day{display:grid;grid-template-columns:72px 30px 50px 1fr 46px;align-items:center;gap:12px;font-size:20px;font-weight:600;line-height:1.2}
+.day svg{width:26px;height:26px}
+.day .lo{color:var(--muted);text-align:right}
+.day .tb{height:8px;border-radius:4px;background:var(--track);position:relative}
+.day .tb i{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,var(--teal),var(--orange))}
+
+/* ================= Spotify ================= */
+#np{display:flex;align-items:center;gap:18px;padding:14px 18px;margin-bottom:8px}
+#np .eq{display:flex;align-items:flex-end;gap:5px;height:40px;width:40px;flex:none}
+#np .eq i{flex:1;height:100%;background:var(--green);border-radius:3px;transform-origin:50% 100%;will-change:transform;animation:eq .9s ease-in-out infinite alternate}
 #np .eq i:nth-child(2){animation-duration:.7s;animation-delay:-.4s}#np .eq i:nth-child(3){animation-duration:1.1s;animation-delay:-.7s}
-#np.off .eq i{animation:none;transform:scaleY(.25);background:var(--red3)}
-@keyframes eq{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
-#np .tt{font-size:1.2vw;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#np .ar{font-size:.9vw;color:var(--red2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#np .pr{height:.3vw;border-radius:1vw;background:var(--red3);margin-top:.45vw;overflow:hidden}
-#np .pr i{display:block;height:100%;background:var(--acc);transform-origin:0 50%;transform:scaleX(0);will-change:transform}
-.pl{display:flex;justify-content:space-between;gap:.8vw;padding:.42vw 0;font-size:1.05vw;font-weight:600}
+#np.off .eq i{animation:none;transform:scaleY(.25);background:var(--track)}
+@keyframes eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+#np .tt{font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#np .ar{font-size:17px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#np .pr{height:6px;border-radius:3px;background:var(--track);margin-top:10px;overflow:hidden}
+#np .pr i{display:block;height:100%;width:100%;background:var(--green);transform-origin:0 50%;transform:scaleX(0);will-change:transform}
+.pl{display:flex;justify-content:space-between;gap:12px;height:42px;align-items:center;border-top:1px solid var(--line);font-size:20px;font-weight:600}
 .pl span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pl span:last-child{color:var(--red2);font-weight:400;white-space:nowrap}
-#extra{grid-area:extra;display:flex;flex-direction:column}
-#extra .kv b{font-size:1.2vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl span:last-child{color:var(--muted);font-weight:500;white-space:nowrap;font-size:17px}
 
-/* Nachrichten */
-#news{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
-#news h2{margin-bottom:.5vw}
-#nlist{flex:1;min-height:0;overflow:hidden}
-.nw{padding:.35vw 0;border-bottom:1px solid var(--line)}
-.nw:last-child{border-bottom:0}
-.nw small{display:block;font-size:.8vw;color:var(--red2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nw b{display:block;font-size:1.05vw;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-/* Regenradar */
-#radar{grid-area:radar;display:flex;flex-direction:column}
-#radar h2 .rt{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
-#rmap{flex:1;position:relative;overflow:hidden;border-radius:1.2vw;background:var(--t06)}
-#rmap .lay{position:absolute;left:50%;top:50%}
-#rmap img{position:absolute;width:256px;height:256px;display:block}
-#rmap .hl-l{display:none}
-.light #rmap .hl-d{display:none}
-.light #rmap .hl-l{display:block}
-#rmap .lab{z-index:2}
-#rmap .rad{visibility:hidden;filter:grayscale(1) sepia(1) saturate(22) hue-rotate(-38deg) brightness(1.1);opacity:.9}
-#rmap .rad.on{visibility:visible}
-#rmap .wms{left:0;top:0;right:0;bottom:0;z-index:1}
-#rmap .wms img{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:auto}
-#wlage{display:flex;justify-content:space-between;gap:.6vw;margin-top:.6vw;font-size:1vw;font-weight:600;white-space:nowrap}
-#wlage small{font-weight:400;color:var(--red2);margin-right:.2vw}
-#wlage span{overflow:hidden;text-overflow:ellipsis}
-#wlage .wn{display:flex;align-items:center;gap:.3vw;color:var(--acc)}
-#wlage .wn svg{width:1.2vw;height:1.2vw;flex:none}
-#wlage .ok{font-weight:400;color:var(--red2)}
-#rmap .dot{z-index:3;position:absolute;left:50%;top:50%;width:.8vw;height:.8vw;margin:-.4vw 0 0 -.4vw;border-radius:50%;background:var(--acc);box-shadow:0 0 0 .3vw var(--bg)}
-#rmap .lbl{z-index:3;position:absolute;left:50%;top:50%;margin:.6vw 0 0 .8vw;font-size:.85vw;font-weight:600;color:var(--red);text-shadow:0 0 .3vw var(--bg),0 0 .3vw var(--bg)}
-#rmap .src{z-index:3;position:absolute;right:.6vw;bottom:.4vw;font-size:.6vw;color:var(--red3)}
-#rmap .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1vw;color:var(--red2)}
-#status{position:fixed;right:1.2vw;bottom:.7vw;font-size:.7vw;color:var(--red3)}
+/* ================= Nachrichten ================= */
+#nlist{flex:1;overflow:hidden}
+.nw{padding:10px 0;border-top:1px solid var(--line)}.nw:first-child{border-top:0;padding-top:0}
+.nw .lbl{font-size:14px}
+.nw b{display:block;font-size:21px;font-weight:700;line-height:1.25;margin-top:3px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* ================= Hinweise ================= */
+.toast{position:absolute;left:50%;transform:translateX(-50%);font-size:20px;font-weight:600;padding:10px 24px;border-radius:999px;
+  background:var(--solid);color:var(--fg);box-shadow:inset 0 0 0 1px var(--edge),var(--shadow);transition:opacity .6s ease-out;z-index:5}
+#mode{top:20px;opacity:0}
+#fs{bottom:16px}
+#status{position:absolute;right:56px;bottom:14px;font-size:15px;color:var(--label)}
+#veil{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .5s ease-in-out;will-change:opacity}
 .night #app{opacity:.45}
-#mode{position:fixed;left:50%;top:1.2vw;transform:translateX(-50%);font-size:1.1vw;font-weight:600;color:var(--red);background:var(--bg);border:1.5px solid var(--line);border-radius:3vw;padding:.5vw 1.4vw;opacity:0;transition:opacity .6s;z-index:5}
-#veil{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .7s ease-in-out;will-change:opacity}
-#fs{position:fixed;left:50%;bottom:1.2vw;transform:translateX(-50%);font-size:1vw;color:var(--red2);border:1.5px solid var(--line);border-radius:3vw;padding:.5vw 1.2vw;transition:opacity 1s}
-@media (prefers-reduced-motion:reduce){#app{transition:none}}
+@media (prefers-reduced-motion:reduce){.blob,.card{animation:none}}
 </style>
 </head>
 <body>
+<div id="stage">
+<div id="bgfx"><div class="blob a"></div><div class="blob b"></div><div class="blob c"></div></div>
 <main id="app">
-  <section id="clock">
-    <div id="time">--:--</div>
-    <div id="date"><div class="d">&nbsp;</div><div class="m">&nbsp;</div></div>
+  <div id="top">
+    <section id="clock">
+      <div class="lbl" id="dlabel">&nbsp;</div>
+      <div id="time">--:--</div>
+      <div id="date">&nbsp;</div>
+    </section>
+    <section id="wx" class="card" style="--i:1">
+      <div class="ch"><h2 id="place">Wetter</h2><span class="meta" id="wxMeta"></span></div>
+      <div class="body">
+        <div class="hero t" id="nowT">--°</div>
+        <div class="side"><div class="d"><span id="nowIcon"></span><span id="nowDesc">Wetter wird geladen …</span></div><span id="nowHL"></span><span id="nowMore"></span><span id="sun"></span></div>
+      </div>
+    </section>
+    <section id="hours" class="card" style="--i:2">
+      <div class="ch"><h2>Die nächsten Stunden</h2></div>
+      <div id="hrow"></div>
+    </section>
+  </div>
+
+  <section id="train" class="card" style="grid-area:train;--i:3">
+    <div class="ch" style="align-items:center"><h2>Training heute</h2><span class="pill" id="trPill" hidden></span></div>
+    <div class="unitrow"><div class="sq" id="trIcon"></div><div style="flex:1"><div class="lbl" id="trLbl">&nbsp;</div><div class="tt" id="trTitle">&nbsp;</div><div class="tm" id="trSub">&nbsp;</div></div></div>
+    <div class="hint inner" id="trHint" hidden></div>
+    <div class="dots" id="trDots"></div>
   </section>
 
-  <section id="now" class="card">
-    <h2><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="place">Wetter</span></h2>
-    <div class="main"><div class="big" id="nowIcon"></div><div class="t" id="nowT">--°</div></div>
-    <div class="desc"><span id="nowDesc">Wetter wird geladen …</span> <span class="hl" id="nowHL"></span></div>
-    <div class="meta">
-      <div class="kv"><span>Gefühlt</span><b id="feel">–</b></div>
-      <div class="kv"><span>Wind</span><b id="wind">–</b></div>
-      <div class="kv"><span>Feuchte</span><b id="hum">–</b></div>
-      <div class="kv"><span>Aufgang</span><b id="rise">–</b></div>
-      <div class="kv"><span>Untergang</span><b id="set">–</b></div>
-      <div class="kv"><span>Hell</span><b id="dlen">–</b></div>
-    </div>
+  <section id="health" class="card" style="grid-area:health;--i:4">
+    <div class="ch"><h2>Gesundheit</h2><span class="meta" id="heMeta"></span></div>
+    <div id="heBody"><div class="empty">Erholungsdaten werden geladen …</div></div>
   </section>
 
-  <section id="week" class="card">
-    <h2><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>7-Tage-Vorhersage</h2>
+  <section id="strava" class="card" style="grid-area:strava;--i:5">
+    <div class="ch"><h2>Letzte Trainings</h2><span class="meta" id="stMeta">aus Strava</span></div>
+    <div id="sweek"></div>
+    <div id="acts"><div class="empty">Trainings werden geladen …</div></div>
+  </section>
+
+  <section id="cal" class="card" style="grid-area:cal;--i:6">
+    <div class="ch"><h2>Termine</h2><span class="meta" id="calNote">7 Tage</span></div>
+    <div id="events"><div class="empty">Termine werden geladen …</div></div>
+  </section>
+
+  <section id="week" class="card" style="grid-area:week;--i:7">
+    <div class="ch"><h2>7 Tage</h2></div>
     <div id="days"></div>
   </section>
 
-  <section id="hours" class="card">
-    <h2><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Die nächsten Stunden</h2>
-    <div id="hrow"></div>
-  </section>
-
-  <section id="radar" class="card">
-    <h2><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></svg>Regenradar<span class="rt" id="rtime"></span></h2>
-    <div id="rmap"><div class="msg" id="rmsg">Radar wird geladen …</div></div>
-    <div id="wlage"></div>
-  </section>
-
-  <section id="cal" class="card">
-    <h2><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3"/></svg>Termine</h2>
-    <div id="events"><div class="empty">Termine werden geladen …</div></div>
-    <div class="note" id="calNote"></div>
-  </section>
-
-  <section id="strava" class="card">
-    <h2><svg class="ico" viewBox="0 0 24 24"><path d="M4 18l5-10 4 7 2-4 5 7"/></svg>Strava · letzte Trainings</h2>
-    <div id="sweek"></div>
-    <div id="acts"><div class="empty">Trainings werden geladen …</div></div>
-    <div class="note" id="stNote"></div>
-  </section>
-
-  <section id="spot" class="card">
-    <h2><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8M8 12.7c2.5-.7 5.2-.4 7.3.8M8.6 15.6c2-.5 3.9-.3 5.6.6"/></svg>Spotify</h2>
-    <div id="np" class="off"><div class="eq"><i></i><i></i><i></i></div><div style="flex:1"><div class="tt">Gerade läuft nichts</div><div class="ar">&nbsp;</div><div class="pr"><i style="width:0"></i></div></div></div>
+  <section id="spot" class="card" style="grid-area:spot;--i:8">
+    <div class="ch"><h2>Spotify</h2></div>
+    <div id="np" class="inner off"><div class="eq"><i></i><i></i><i></i></div><div style="flex:1"><div class="tt">Gerade läuft nichts</div><div class="ar">&nbsp;</div><div class="pr"><i></i></div></div></div>
     <div id="pls"></div>
   </section>
 
-  <section id="extra" class="card">
-    <div id="news"><h2><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>Nachrichten · tagesschau</h2><div id="nlist"><div class="empty">Nachrichten werden geladen …</div></div></div>
-      </section>
+  <section id="news" class="card" style="grid-area:news;--i:9">
+    <div class="ch"><h2>Nachrichten</h2><span class="meta">tagesschau</span></div>
+    <div id="nlist"><div class="empty">Nachrichten werden geladen …</div></div>
+  </section>
 </main>
 <div id="status"></div>
-<div id="fs">OK drücken für Vollbild · danach OK = Hell / Dunkel</div>
-<div id="mode"></div>
+<div id="fs" class="toast">OK drücken für Vollbild · danach OK = Tag / Nacht</div>
+<div id="mode" class="toast"></div>
 <div id="veil"></div>
-
+</div>
 <script>
 {
 /* =====================================================================
@@ -253,12 +294,10 @@ h2 svg{width:1.2vw;height:1.2vw}
 const CONFIG = {
   ort: "Schönthal",       // wird als Name angezeigt
   lat: 49.35, lon: 12.60,  // Schönthal (Oberpfalz); null = Ort per Name suchen
-  bundesland: "BY",          // für regionale Feiertage, z. B. "BY", "BW", "NW" …
-  // Link zur Google-Apps-Script-Web-App (liefert Kalender UND Strava, siehe Anleitung).
-  // Leer lassen = Beispieldaten werden angezeigt.
-  kalenderUrl: "",
-  // Alternativ: ICS-Link (geheime iCal-Adresse) + CORS-Proxy, z. B. "https://corsproxy.io/?url="
-  icsUrl: "", corsProxy: "",
+  bundesland: "BY",        // für regionale Feiertage
+  kalenderUrl: "",         // Link zur Google-Apps-Script-Web-App (wird per ?code=… freigeschaltet)
+  // verschlüsselte Trainings- und Gesundheitsdaten (nur mit dem Schlüssel aus dem Google-Skript lesbar)
+  trainingUrl: "https://raw.githubusercontent.com/tinobuecherl/tv-dashboard/daten/training.json",
   tageVoraus: 7,
   nachtmodus: { von: 23, bis: 6 },   // dimmt das Dashboard nachts; null = aus
 };
@@ -267,17 +306,19 @@ const CONFIG = {
 const q = new URLSearchParams(location.search);
 if (q.get("ort")) { CONFIG.ort = q.get("ort").slice(0, 60); CONFIG.lat = CONFIG.lon = null; }
 if (/^[a-z]{2}$/i.test(q.get("land") || "")) CONFIG.bundesland = q.get("land").toUpperCase();
+// Glas-Effekt abschalten, falls der Fernseher ruckelt: ?glas=aus (wird gemerkt), ?glas=an schaltet wieder ein
+try { if (q.get("glas")) localStorage.setItem("glas", q.get("glas") === "aus" ? "aus" : "an");
+  if (localStorage.getItem("glas") === "aus") document.documentElement.classList.add("noglass"); } catch(e){}
 // Verschlüsselter Link zum Google-Skript. Am Fernseher einmal ?code=DEINCODE an die Adresse hängen,
 // danach merkt sich das Gerät den Link. Ohne Code sieht niemand deine Daten.
 const GESCHUETZT = {"salt":"efnsB2tt/tXZCEODmuGBSg==","iv":"JoFjk4THYHwFMPC0","data":"0mDysGJgp7yud6vqYINJgb+goPZ7WgFNCGkd4g22sGYXX7IE81iGGDov1zlxGvsHH0EGinVAriQ0uWasAi3TXCbTRnlCn54OHlX5GN9XlCggCdwf/WBzylitalOu+Sjtlei/R2UUmz6ixXj8wlLFfA8iUKtUB2V/45R62LOy9rAQob2TVU6tm0vpgMf3i+OZ1t1Cwu8="};
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function entsperren(pin){
-  const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), C = crypto.subtle;
+  const C = crypto.subtle;
   const base = await C.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
-  const key = await C.deriveKey({ name: "PBKDF2", salt: b(GESCHUETZT.salt), iterations: 300000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-  return new TextDecoder().decode(await C.decrypt({ name: "AES-GCM", iv: b(GESCHUETZT.iv) }, key, b(GESCHUETZT.data)));
+  const key = await C.deriveKey({ name: "PBKDF2", salt: b64(GESCHUETZT.salt), iterations: 300000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  return new TextDecoder().decode(await C.decrypt({ name: "AES-GCM", iv: b64(GESCHUETZT.iv) }, key, b64(GESCHUETZT.data)));
 }
-// Alternativ kann der Link direkt per ?kalender=... übergeben werden und wird dann auf dem Gerät gemerkt
-// nur echte Google-Skript-Links annehmen
 const okUrl = u => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?[\w=&%-]*$/.test(u || "");
 const kq = okUrl(q.get("kalender")) ? q.get("kalender") : "";
 try { if (kq) localStorage.setItem("kalender", kq); const ls = localStorage.getItem("kalender"); CONFIG.kalenderUrl = CONFIG.kalenderUrl || (okUrl(ls) ? ls : ""); }
@@ -285,7 +326,7 @@ catch(e){ if (kq) CONFIG.kalenderUrl = kq; }
 const DEMO = q.has("demo");
 
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad = n => String(n).padStart(2, "0");
 const hm = d => pad(d.getHours()) + ":" + pad(d.getMinutes());
 const WD = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
@@ -293,23 +334,66 @@ const WDs = ["So","Mo","Di","Mi","Do","Fr","Sa"];
 const MO = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 const dayKey = d => d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
 const sameDay = (a, b) => dayKey(a) === dayKey(b);
+const deg = v => { const n = Math.round(v); return (n < 0 ? "\u2212" + (-n) : n) + "°"; };
+const de1 = v => v.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/* ---------- Bühne auf den Bildschirm skalieren ---------- */
+function fit(){ const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  $("stage").style.transform = "translate(" + ((innerWidth - 1920 * s) / 2) + "px," + ((innerHeight - 1080 * s) / 2) + "px) scale(" + s + ")"; }
+addEventListener("resize", fit); fit();
+
+/* ---------- Zahlen kurz hochzählen (nur beim ersten Anzeigen) ---------- */
+function count(el, to, fmt){
+  if (!el) return; fmt = fmt || (v => String(Math.round(v)));
+  if (to == null || !isFinite(to)) { el.textContent = "–"; return; }
+  if (el._done || !window.requestAnimationFrame) { el.textContent = fmt(to); return; }
+  el._done = 1; const t0 = performance.now(), from = 0;
+  const step = t => { const p = Math.min(1, (t - t0) / 600), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); else el.textContent = fmt(to); };
+  requestAnimationFrame(step);
+}
+
+/* ---------- Icons (Linien) ---------- */
+const I = {
+  run: '<circle cx="14" cy="4.5" r="1.8"/><path d="M8 21l3-6 3 2 1 4M9.5 10.5l3-3 3 3 2.5 1M12.5 7.5L11 13"/><path d="M6 12l3.5-1.5"/>',
+  walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6 3 3v3M9 12l3-4 3 3 2 1M12 8l-1 7"/>',
+  ride: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7h-7M13 5h2.5"/>',
+  swim: '<path d="M2 18c2 0 2-1.5 4-1.5S8 18 10 18s2-1.5 4-1.5S16 18 18 18s2-1.5 4-1.5"/><circle cx="16" cy="7" r="1.8"/><path d="M5 14l5-5 3 2 3 3"/>',
+  gym: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
+  zap: '<path d="M13 2 4 14h8l-1 8 9-12h-8z"/>',
+  mtn: '<path d="m8 4 4 7 3-3 7 12H2z"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  flag: '<path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/>',
+  warn: '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.4v.1"/>',
+  therm: '<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/>',
+  heart: '<path d="M19.5 12.6 12 20l-7.5-7.4A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 7.5 6.3z"/>',
+  wave: '<path d="M3 12h3.5l2-5 3.5 10 2.5-7 1.5 2H21"/>',
+  bed: '<path d="M3 18V7M3 14h18v4M21 14v-2.5a3 3 0 0 0-3-3h-7v5.5"/><circle cx="7" cy="11" r="2"/>',
+};
+const svg = (k, cls) => '<svg class="ico' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24">' + (I[k] || P[k] || "") + "</svg>";
 
 /* ---------- Uhr ---------- */
 function kw(d){ const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
   const n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n);
   return Math.ceil(((t - Date.UTC(t.getUTCFullYear(),0,1)) / 864e5 + 1) / 7); }
+let lastMin = "";
 function tick(){
-  const d = new Date();
-  $("time").textContent = hm(d);
-  $("date").innerHTML = '<div class="d">' + WD[d.getDay()] + ", " + d.getDate() + ". " + MO[d.getMonth()] +
-    '</div><div class="m">Kalenderwoche ' + kw(d) + " · " + d.getFullYear() + (HOL ? " · " + HOL : "") + "</div>";
+  const d = new Date(), m = hm(d);
+  if (m !== lastMin) {
+    lastMin = m; $("time").textContent = m;
+    $("dlabel").textContent = WD[d.getDay()] + " · KW " + kw(d);
+    $("date").innerHTML = "<b>" + d.getDate() + ". " + MO[d.getMonth()] + " " + d.getFullYear() + "</b>" + (HOL ? " · " + HOL : "");
+    if (dayKey(d) !== TODAY) { TODAY = dayKey(d); renderTraining(); }
+  }
   const n = CONFIG.nachtmodus, h = d.getHours();
   document.body.classList.toggle("night", !!n && (n.von > n.bis ? (h >= n.von || h < n.bis) : (h >= n.von && h < n.bis)));
   applyMode(d);
 }
-/* ---------- Hell / Dunkel ---------- */
-// "auto" = hell zwischen Sonnenaufgang und -untergang, sonst schwarz-rot
-const MODI = ["auto", "hell", "dunkel"], MODUS_TXT = { auto: "Automatisch (nach Sonne)", hell: "Hell", dunkel: "Dunkel" };
+let TODAY = "";
+
+/* ---------- Tag / Nacht ---------- */
+// "auto" = Tag zwischen Sonnenauf- und -untergang, sonst Nacht (Schwarz-Rot)
+const MODI = ["auto", "hell", "dunkel"], MODUS_TXT = { auto: "Automatisch (nach Sonne)", hell: "Tag", dunkel: "Nacht" };
 let modus = "auto", SONNE = null;
 try { modus = localStorage.getItem("modus") || "auto"; } catch(e){}
 function applyMode(d){
@@ -320,13 +404,12 @@ function applyMode(d){
   else if (SONNE && SONNE.r.toDateString() === d.toDateString()) hell = d >= SONNE.r && d < SONNE.s;
   else { const h = d.getHours() + d.getMinutes() / 60; hell = h >= 7.5 && h < 16.5; }
   const b = document.body;
-  if (!b.dataset.ready) { b.classList.toggle("light", hell); b.dataset.ready = 1; return; }   // erster Aufruf: sofort
-  if (b.classList.contains("light") === hell) return;
+  if (!b.dataset.ready) { b.classList.toggle("day", hell); b.dataset.ready = 1; return; }
+  if (b.classList.contains("day") === hell) return;
   const v = $("veil"); if (v.busy) return; v.busy = 1;
-  // altes Bild blendet in die neue Farbe über, danach taucht der neue Inhalt auf
-  v.style.background = hell ? "#fff" : "#000"; v.style.opacity = 1;
-  setTimeout(() => { b.classList.toggle("light", hell);
-    setTimeout(() => { v.style.opacity = 0; setTimeout(() => { v.busy = 0; }, 800); }, 60); }, 720);
+  // weicher Übergang (1 s): in die neue Grundfarbe blenden, umschalten, wieder aufblenden
+  v.style.background = hell ? "#eef1f6" : "#050505"; v.style.opacity = 1;
+  setTimeout(() => { b.classList.toggle("day", hell); setTimeout(() => { v.style.opacity = 0; setTimeout(() => { v.busy = 0; }, 520); }, 40); }, 500);
 }
 let modeT;
 function setMode(m, show){
@@ -337,10 +420,10 @@ function setMode(m, show){
     clearTimeout(modeT); modeT = setTimeout(() => { el.style.opacity = 0; }, 3000); }
 }
 
-/* ---------- Wetter-Icons (Linien im iOS-Stil) ---------- */
+/* ---------- Wetter-Icons ---------- */
 const P = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
-  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  moonw: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
   cloud: '<path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 11 3.5 3.5 0 0 0 7 18z"/>',
   part: '<path d="M8.5 6.5V5M4.2 8.2l-1-1M3 12H1.8M12.8 8.2l1-1"/><path d="M5.3 12.6A3.5 3.5 0 1 1 11.6 9"/><path d="M9 20h8a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8 13.7 3.2 3.2 0 0 0 9 20z"/>',
   partn: '<path d="M11 7.5A4.5 4.5 0 0 1 4.6 12.5 4.5 4.5 0 1 0 11 7.5z"/><path d="M9 20h8a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8 13.7 3.2 3.2 0 0 0 9 20z"/>',
@@ -349,11 +432,10 @@ const P = {
   storm: '<path d="M7 15h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 8 3.5 3.5 0 0 0 7 15z"/><path d="M12.5 15l-2 3.5h3l-2 3.5"/>',
   fog: '<path d="M7 12h10a4 4 0 0 0 .6-7.95"/><path d="M17.6 4.05A6 6 0 0 0 6.2 5 3.5 3.5 0 0 0 7 12"/><path d="M4 16h16M6 19.5h12"/>',
 };
-const icon = (k, cls) => '<svg class="ico" viewBox="0 0 24 24">' + P[k] + "</svg>";
-// WMO-Wettercodes → [Text, Icon-Tag, Icon-Nacht]
+const icon = k => '<svg class="ico" viewBox="0 0 24 24">' + P[k] + "</svg>";
 function wmo(c){
-  if (c === 0) return ["Klar", "sun", "moon"];
-  if (c === 1) return ["Überwiegend klar", "sun", "moon"];
+  if (c === 0) return ["Klar", "sun", "moonw"];
+  if (c === 1) return ["Überwiegend klar", "sun", "moonw"];
   if (c === 2) return ["Teilweise bewölkt", "part", "partn"];
   if (c === 3) return ["Bedeckt", "cloud", "cloud"];
   if (c === 45 || c === 48) return ["Nebel", "fog", "fog"];
@@ -366,14 +448,12 @@ function wmo(c){
   return ["–", "cloud", "cloud"];
 }
 
-/* ---------- Wetter laden (Open-Meteo, kostenlos, ohne Schlüssel) ---------- */
-let SUN = null;
+/* ---------- Wetter (Open-Meteo, ohne Schlüssel) ---------- */
 async function geo(){
   if (CONFIG.lat != null) return { lat: CONFIG.lat, lon: CONFIG.lon, name: CONFIG.ort };
   try { const c = JSON.parse(localStorage.getItem("geo") || "null"); if (c && c.q === CONFIG.ort) return c; } catch(e){}
-  const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&name=" + encodeURIComponent(CONFIG.ort));
-  const j = await r.json(); const g = j.results && j.results[0];
-  if (!g) throw new Error("Ort nicht gefunden");
+  const j = await (await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&name=" + encodeURIComponent(CONFIG.ort))).json();
+  const g = j.results && j.results[0]; if (!g) throw new Error("Ort nicht gefunden");
   const out = { q: CONFIG.ort, lat: g.latitude, lon: g.longitude, name: g.name };
   try { localStorage.setItem("geo", JSON.stringify(out)); } catch(e){}
   return out;
@@ -384,118 +464,222 @@ async function loadWeather(){
     if (DEMO) { w = demoWeather(); name = CONFIG.ort; }
     else {
       const g = await geo(); name = g.name;
-      const u = "https://api.open-meteo.com/v1/forecast?latitude=" + g.lat + "&longitude=" + g.lon +
+      w = await (await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + g.lat + "&longitude=" + g.lon +
         "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day" +
-        "&hourly=temperature_2m,weather_code,precipitation_probability,is_day,rain,showers,snowfall" +
+        "&hourly=temperature_2m,weather_code,precipitation_probability,is_day" +
         "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max" +
-        "&timezone=auto&forecast_days=7";
-      w = await (await fetch(u)).json();
+        "&timezone=auto&forecast_days=7")).json();
     }
     renderWeather(w, name);
     try { localStorage.setItem("wx", JSON.stringify({ w, name })); } catch(e){}
-    status("");
+    $("wxMeta").textContent = "Stand " + hm(new Date());
   } catch (e) {
     try { const c = JSON.parse(localStorage.getItem("wx")); if (c) renderWeather(c.w, c.name); } catch(_){}
-    status("Wetter offline – letzter Stand");
+    $("wxMeta").textContent = "offline";
   }
 }
 function renderWeather(w, name){
   const c = w.current, d = w.daily, [txt, di, ni] = wmo(c.weather_code);
   $("place").textContent = name;
   $("nowIcon").innerHTML = icon(c.is_day ? di : ni);
-  $("nowT").textContent = Math.round(c.temperature_2m) + "°";
+  count($("nowT"), c.temperature_2m, v => deg(v));
   $("nowDesc").textContent = txt;
-  $("nowHL").textContent = "H: " + Math.round(d.temperature_2m_max[0]) + "°  T: " + Math.round(d.temperature_2m_min[0]) + "°";
-  $("feel").textContent = Math.round(c.apparent_temperature) + "°";
-  $("wind").textContent = Math.round(c.wind_speed_10m) + " km/h";
-  $("hum").textContent = Math.round(c.relative_humidity_2m) + " %";
-
-  // Stunden: ab jetzt, 12 Stück
-  const now = Date.now(), H = w.hourly; WX = H; renderWetterlage();
+  $("nowHL").textContent = "H " + deg(d.temperature_2m_max[0]) + "  ·  T " + deg(d.temperature_2m_min[0]);
+  WIND = "Gefühlt " + deg(c.apparent_temperature) + " · Wind " + Math.round(c.wind_speed_10m) + " km/h"; renderWarn();
+  const now = Date.now(), H = w.hourly;
   let i0 = H.time.findIndex(t => new Date(t).getTime() > now - 36e5); if (i0 < 0) i0 = 0;
   $("hrow").innerHTML = H.time.slice(i0, i0 + 5).map((t, k) => {
     const i = i0 + k, [, a, b] = wmo(H.weather_code[i]), pp = H.precipitation_probability[i];
     return '<div class="h"><small>' + (k === 0 ? "Jetzt" : pad(new Date(t).getHours()) + " Uhr") + "</small>" +
-      icon(H.is_day[i] ? a : b) + '<span class="p">' + (pp >= 20 ? pp + " %" : "") + "</span><b>" + Math.round(H.temperature_2m[i]) + "°</b></div>";
+      icon(H.is_day[i] ? a : b) + '<b>' + deg(H.temperature_2m[i]) + '</b><span class="p">' + (pp >= 20 ? pp + " %" : "") + "</span></div>";
   }).join("");
-
-  // 7 Tage mit Temperaturbalken
   const lo = Math.min(...d.temperature_2m_min), hi = Math.max(...d.temperature_2m_max), sp = (hi - lo) || 1;
   $("days").innerHTML = d.time.map((t, i) => {
     const dt = new Date(t + "T12:00"), a = d.temperature_2m_min[i], b = d.temperature_2m_max[i];
     return '<div class="day"><span>' + (i === 0 ? "Heute" : WDs[dt.getDay()]) + "</span>" + icon(wmo(d.weather_code[i])[1]) +
-      '<span class="lo">' + Math.round(a) + '°</span><div class="bar"><i style="left:' + ((a - lo) / sp * 100) + "%;right:" + ((hi - b) / sp * 100) + '%"></i></div><span>' + Math.round(b) + "°</span></div>";
+      '<span class="lo">' + deg(a) + '</span><div class="tb"><i style="left:' + ((a - lo) / sp * 100) + "%;right:" + ((hi - b) / sp * 100) + '%"></i></div><span>' + deg(b) + "</span></div>";
   }).join("");
-
-  const r = new Date(d.sunrise[0]), s = new Date(d.sunset[0]), len = (s - r) / 6e4;
+  const r = new Date(d.sunrise[0]), s = new Date(d.sunset[0]);
   SONNE = { r: r, s: s }; applyMode();
-  $("rise").textContent = hm(r); $("dlen").textContent = Math.floor(len / 60) + ":" + pad(Math.round(len % 60)) + " h";
-  $("set").textContent = hm(s);
+  $("sun").textContent = "Sonne " + hm(r) + " – " + hm(s);
 }
+let WIND = "", WARN = [];
+function renderWarn(){
+  const w = DEMO ? [] : WARN;
+  $("nowMore").innerHTML = w.length ? '<span class="warn">' + esc("Warnung: " + w.map(x => x.ev).join(", ")) + "</span>" : esc(WIND);
+}
+// DWD-Warnungen (Glätte, Sturm …) für den Ort
+async function loadWarnungen(){
+  if (CONFIG.lat == null || DEMO) return;
+  try {
+    const R = 6378137, x = CONFIG.lon * Math.PI / 180 * R, y = Math.log(Math.tan(Math.PI / 4 + CONFIG.lat * Math.PI / 360)) * R, d = 500;
+    const u = "https://maps.dwd.de/geoserver/dwd/wms?service=WMS&version=1.3.0&request=GetFeatureInfo&layers=dwd:Warnungen_Gemeinden&query_layers=dwd:Warnungen_Gemeinden&crs=EPSG:3857" +
+      "&bbox=" + [x - d, y - d, x + d, y + d].map(v => v.toFixed(0)).join(",") + "&width=11&height=11&i=5&j=5&info_format=application/json&feature_count=30";
+    const j = await (await fetch(u, { cache: "no-store" })).json(), now = Date.now(), seen = {};
+    WARN = (j.features || []).map(f => f.properties).filter(p => {
+      if (!p || !p.EVENT || seen[p.EVENT]) return false;
+      const on = p.ONSET ? Date.parse(p.ONSET) : 0, ex = p.EXPIRES ? Date.parse(p.EXPIRES) : Infinity;
+      if (ex < now || on > now + 3 * 36e5) return false;
+      return (seen[p.EVENT] = 1);
+    }).map(p => ({ ev: p.EVENT.charAt(0) + p.EVENT.slice(1).toLowerCase() }));
+  } catch(e){ WARN = []; }
+  renderWarn();
+}
+/* ---------- Trainingsplan (1:1 aus der Trailplan-App übernommen) ---------- */
+const PLAN = (() => {
+const DAY=864e5;
+const d=(s)=>{const [y,m,dd]=s.split('-').map(Number);return new Date(y,m-1,dd)};
+const START=d('2026-11-30'), RACE=d('2027-07-24');
+const PHASES=[
+ {key:1,name:'Basis I',start:'2026-11-30',weeks:5,km:[15,25],hm:[200,400]},
+ {key:2,name:'Basis II',start:'2027-01-04',weeks:7,km:[25,35],hm:[400,700]},
+ {key:3,name:'Aufbau I',start:'2027-02-22',weeks:7,km:[35,45],hm:[700,1100]},
+ {key:4,name:'Aufbau II',start:'2027-04-12',weeks:6,km:[40,50],hm:[1000,1600]},
+ {key:5,name:'Spezifisch',start:'2027-05-24',weeks:7,km:[50,60],hm:[1500,2500]},
+ {key:6,name:'Taper',start:'2027-07-12',weeks:2,km:[35,20],hm:[800,300]},
+].map(p=>({...p,s:d(p.start)}));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const r5=x=>Math.round(x/5)*5;
+const fmtMin=m=>m>=60?`${Math.floor(m/60)}:${String(Math.round(m%60)).padStart(2,'0')} h`:`${Math.round(m)} min`;
+const iso=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+const addD=(dt,n)=>new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+n);
+const monday=dt=>addD(dt,-((dt.getDay()+6)%7));
+const parseMin=s=>{if(!s)return 0;let m=s.match(/^(\d+):(\d\d) h/);if(m)return +m[1]*60+ +m[2];m=s.match(/^(\d+) min/);return m?+m[1]:0};
+function ctx(dt){
+  const dd=(a,b)=>Math.round((a-b)/DAY);
+  if(dt<START) return {wk:0,ph:PHASES[0],wip:0,t:0,rec:false,pre:true};
+  const wk=Math.floor(dd(dt,START)/7)+1;
+  let ph=PHASES[0];
+  for(const p of PHASES) if(dt>=p.s) ph=p;
+  const wip=Math.floor(dd(dt,ph.s)/7)+1;
+  const t=ph.weeks>1?Math.min(1,(wip-1)/(ph.weeks-1)):0;
+  const rec=wk%4===0 && wk<=28;
+  return {wk,ph,wip,t,rec,pre:false};
+}
+function sessionBase(dt){
+  const c=ctx(dt), {ph,t,rec,wip}=c, k=ph.key, dow=dt.getDay();
+  const f=rec?0.7:1;
+  const Z2={zone:'Z2',zc:'--z2',hr:'136–156 bpm'};
+  if(iso(dt)===iso(RACE)) return {kind:'run',title:'Renntag',zone:'Rennen',zc:'--z4',dur:'58 km',hr:'2600 hm',detail:'Die ersten 2 Stunden bewusst ruhig in Z2, bergauf gehen.',tip:''};
+  if(dt>RACE) return {kind:'rest',title:'Erholung',zone:'Z1',zc:'--z1',dur:'frei',hr:'',detail:'Nach dem Rennen 1–2 Wochen nur locker bewegen.',tip:''};
+  if(dow===6) return {kind:'rest',title:'Ruhetag',zone:'Pause',zc:'--z1',dur:'',hr:'',detail:'Kein Training. Schlafen, gut essen, Beine hochlegen.',tip:''};
+  if(dow===1){
+    const m=r5(lerp(...({1:[45,60],2:[60,60],3:[60,70],4:[60,70],5:[60,60],6:[45,30]})[k],t)*f);
+    return {kind:'run',z2:true,bikeOk:k===5,title:k===3||k===4?'Lockerer Lauf, wellig':'Lockerer Lauf',...Z2,dur:fmtMin(m),detail:`Z2-Lauf ${fmtMin(m)}, gleichmäßig im Band 140–150 bpm.`,tip:''};
+  }
+  if(dow===2){
+    const m=k===5?45:k===6?30:60;
+    return {kind:'gym',title:'Kraft Oberkörper + Core',zone:'Kraft',zc:'--z1',dur:fmtMin(m*(rec?0.8:1)),hr:'',detail:'',tip:''};
+  }
+  if(dow===3) return {kind:'run',...wednesday(c)};
+  if(dow===4){
+    if(k===6) return {kind:'gym',title:wip===1?'Beine leicht + Mobility':'Mobility',zone:'Kraft',zc:'--z1',dur:wip===1?'30 min':'20 min',hr:'',detail:'',tip:''};
+    const txt={1:'Kraft Beine schwer',2:'Kraft Beine schwer',3:'Kraft Beine moderat',4:'Kraft Beine moderat',5:'Kraft Beine Erhalt'}[k];
+    return {kind:'gym',title:txt,zone:'Kraft',zc:'--z1',dur:k===5?'35 min':fmtMin(60*(rec?0.8:1)),hr:'',detail:'',tip:''};
+  }
+  if(dow===5){
+    const m=r5(lerp(...({1:[75,90],2:[90,90],3:[90,90],4:[90,90],5:[90,120],6:[60,40]})[k],t)*f);
+    const bike=k<=2;
+    return {kind:'run',z2:true,bikeOk:bike,title:k===5?'Langer Z2-Lauf, hügelig':bike?'Langes Z2, Lauf oder Rad':'Langer Z2-Lauf',...Z2,dur:fmtMin(m),detail:'',tip:''};
+  }
+  const m=r5(lerp(...({1:[75,90],2:[90,120],3:[120,165],4:[150,210],5:[210,330],6:[120,60]})[k],t)*f);
+  const hm={1:'wellig',2:'200–400 hm',3:'400–700 hm',4:'700–1000 hm',5:'1000–1500 hm',6:'locker'}[k];
+  const testRace=k===4&&wip===6;
+  return {kind:'run',z2:true,long:true,title:testRace?'Testwettkampf oder Trail-Long-Run':'Long Run',...Z2,dur:fmtMin(m),hr:`${Z2.hr} · ${hm}`,detail:'',tip:''};
+}
+const THR=[
+ {t:'Schwelle 4 × 8 min',min:62},{t:'Schwelle 3 × 10 min',min:61},{t:'Over-Under',min:58},{t:'Tempo-Dauerlauf 25 min',min:50},
+ {t:'Cruise-Intervalle 6 × 5 min',min:60},{t:'Schwelle 2 × 15 min',min:58},{t:'Hügel-Schwelle 5 × 6 min',min:65}];
+const VO2=[
+ {t:'VO2max 5 × 3 min',min:55},{t:'Bergintervalle 6 × 2:30 min',min:55},{t:'30/30 Intervalle',min:50},
+ {t:'Pyramide 1-2-3-2-1',min:50},{t:'Bergsprints lang 8 × 1 min',min:50},{t:'VO2max 4 × 4 min',min:58}];
+const SPR=[{t:'Bergsprints 6 × 20 s',min:50,z:5},{t:'Bergsprints 8 × 15 s',min:50,z:5},{t:'Steigerungen + Hügelsprints',min:50,z:5}];
+function wsess(o,kind){
+  const z=kind==='vo2'||o.z===5?{zone:'Z5',zc:'--z5',hr:kind==='spr'?'kurz maximal':'192–208 bpm'}:{zone:'Z4',zc:'--z4',hr:'176–191 bpm'};
+  return {...z,title:o.t,dur:fmtMin(o.min),detail:'',tip:''};
+}
+function wednesday(c){
+  const {ph,wip,rec,wk}=c,k=ph.key, n=Math.max(0,wk);
+  const Z3={zone:'Z3–Z4',zc:'--z3',hr:'165–185 bpm'};
+  if(rec) return {z2:true,title:'Locker + Steigerungen',zone:'Z2',zc:'--z2',hr:'136–156 bpm',dur:'45 min',detail:'',tip:''};
+  if(k===1){
+    if(wip<=3) return wsess(SPR[(wip-1+3)%3],'spr');
+    return wsess(wip===4?{t:'Schwelle Einstieg 4 × 5 min',min:50}:{t:'Schwelle Einstieg 5 × 5 min',min:55},'thr');
+  }
+  if(k===2) return wsess(THR[(wip-1)%THR.length],'thr');
+  if(k===3||k===4) return wip%2===1?wsess(VO2[(n>>1)%VO2.length],'vo2'):wsess(THR[(n>>1)%THR.length],'thr');
+  if(k===5){ const poles=wip%2===0; return {title:poles?'Power-Hike mit Stöcken':'Bergtempo',...Z3,dur:'70 min',detail:'',tip:''}; }
+  return wip===1 ? wsess({t:'Kurze Schärfe',min:45},'thr') : {title:'Aktivierung',...Z3,dur:'35 min',detail:'',tip:''};
+}
+function sessionPlain(dt){
+  const s=sessionBase(dt); s.min=parseMin(s.dur);
+  s.int=s.kind==='rest'?'rest':s.kind==='gym'?'gym':/Z5|Z4|Z3|Rennen/.test(s.zone||'')?'hard':'easy';
+  return s;
+}
+// Schicht (aus der App): Spätschicht = ruhigere Einheit als Vorschlag
+function shiftOf(dt,shifts){const w=(shifts||{})[iso(monday(dt))]; if(!w) return ''; const o=w.days&&w.days[iso(dt)]; if(o) return o; return w.shift||''}
+function calm(s){
+  if(s.title==='Renntag'||s.kind!=='run') return;
+  const orig=`${s.title}${s.dur?' · '+s.dur:''}`; s.sugg=orig;
+  if(s.int==='hard'){ Object.assign(s,{title:'Lockerer Lauf',zone:'Z2',zc:'--z2',hr:'136–145 bpm',dur:'45 min',min:45,int:'easy',z2:true,long:false}); return; }
+  const m=s.min>=90?r5(s.min*0.8):s.min; if(!m) return;
+  s.dur=fmtMin(m); s.min=m; s.hr=(s.hr||'136–156 bpm').replace('136–156 bpm','136–145 bpm');
+}
+function session(dt,shifts){
+  const s=sessionPlain(dt), sh=shiftOf(dt,shifts); s.shift=sh;
+  if(sh==='spaet') calm(s);
+  return s;
+}
+return {session,sessionPlain,ctx,START,RACE,PHASES,fmtMin,r5,iso,addD,monday};
+})();
 
-/* ---------- Kalender ---------- */
+/* ---------- Google-Skript: Kalender, Strava, Spotify, Schlüssel für die Trainingsdaten ---------- */
+let STRAVA = null, TKEY = null;
 async function loadCalendar(){
-  let evs = [], note = "";
+  let evs = [], note = "7 Tage";
   try {
     if (CONFIG.kalenderUrl && !DEMO) {
       const data = await (await fetch(CONFIG.kalenderUrl)).json();
       const list = Array.isArray(data) ? data : (data.events || []);
-      if (!Array.isArray(data)) { renderStrava(data.strava, data.strava ? "" : "Strava noch nicht verbunden"); renderSpotify(data.spotify); if (data.news && data.news.length) { newsVomSkript = data.news; if (!newsDirekt) renderNews(data.news); } }
-      evs = list.map(e => ({ title: e.title, start: new Date(e.start), end: new Date(e.end), allDay: e.allDay, color: e.color }));
-    } else if (CONFIG.icsUrl && !DEMO) {
-      evs = parseICS(await (await fetch(CONFIG.corsProxy + encodeURIComponent(CONFIG.icsUrl))).text());
-    } else { evs = demoEvents(); note = "Beispieltermine – Kalender in den Einstellungen verbinden"; renderStrava(demoStrava(), "Beispieldaten – Strava im Google-Skript verbinden"); renderSpotify(demoSpotify()); }
+      if (!Array.isArray(data)) {
+        renderStrava(data.strava); renderSpotify(data.spotify);
+        if (data.news && data.news.length) { newsVomSkript = data.news; if (!newsDirekt) renderNews(data.news); }
+        if (data.trainingKey && !TKEY) { TKEY = data.trainingKey; loadTraining(); }
+      }
+      evs = list.map(e => ({ title: e.title, start: new Date(e.start), end: new Date(e.end), allDay: e.allDay }));
+    } else { evs = demoEvents(); note = "Beispiel"; renderStrava(demoStrava()); renderSpotify(demoSpotify()); }
     try { localStorage.setItem("cal", JSON.stringify(evs)); } catch(e){}
   } catch (e) {
     try { evs = (JSON.parse(localStorage.getItem("cal")) || []).map(x => ({ ...x, start: new Date(x.start), end: new Date(x.end) })); } catch(_){}
-    note = "Kalender offline – letzter Stand";
+    note = "offline";
   }
   renderCalendar(evs); $("calNote").textContent = note;
 }
 function renderCalendar(evs){
   const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()),
-        tEnd = new Date(t0.getTime() + CONFIG.tageVoraus * 864e5);
+        tEnd = new Date(t0.getTime() + CONFIG.tageVoraus * 864e5), tomorrow = new Date(t0.getTime() + 864e5);
   const list = evs.filter(e => e.end > t0 && e.start < tEnd).sort((a, b) => a.start - b.start);
   if (!list.length) { $("events").innerHTML = '<div class="empty">Keine Termine in den nächsten Tagen</div>'; return; }
-  const tomorrow = new Date(t0.getTime() + 864e5);
   let html = "", last = "", count = 0;
   for (const e of list) {
-    if (count >= 9) break;
+    if (count >= 10) break;
     const day = e.start < t0 ? t0 : e.start, k = dayKey(day);
-    if (k !== last) {
-      last = k;
-      html += '<div class="dh">' + (sameDay(day, now) ? "Heute" : sameDay(day, tomorrow) ? "Morgen" : WD[day.getDay()] + ", " + day.getDate() + ". " + MO[day.getMonth()]) + "</div>";
-    }
+    if (k !== last) { last = k;
+      html += '<div class="lbl dh">' + (sameDay(day, now) ? "Heute" : sameDay(day, tomorrow) ? "Morgen" : WD[day.getDay()] + " · " + day.getDate() + ". " + MO[day.getMonth()]) + "</div>"; }
     const cls = e.end < now ? " past" : (e.start <= now && !e.allDay ? " now" : "");
     const wh = e.allDay ? "ganztägig" : hm(e.start) + "<br>" + hm(e.end);
-    html += '<div class="ev' + cls + '"><i class="c"></i><div class="ti">' + esc(e.title) + '</div><div class="wh">' + wh + "</div></div>";
+    html += '<div class="ev inner' + cls + '"><i class="c"></i><div class="ti">' + esc(e.title) + '</div><div class="wh num">' + wh + "</div></div>";
     count++;
   }
-  $("events").innerHTML = html;
-  // was nicht mehr passt, ausblenden (und keine leeren Tages-Überschriften stehen lassen)
-  fitEvents(); (document.fonts ? document.fonts.ready : Promise.resolve()).then(fitEvents);
+  $("events").innerHTML = html; fitList($("events"));
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => fitList($("events")));
 }
-function fitEvents(){
-  const box = $("events"), kids = [...box.children]; kids.forEach(k => k.style.display = "");
-  const card = $("cal").getBoundingClientRect(), lim = card.bottom - $("calNote").offsetHeight - window.innerWidth * 0.025;
+// was nicht mehr ganz in die Karte passt, ausblenden (keine leeren Überschriften stehen lassen)
+function fitList(box){
+  const kids = [...box.children]; kids.forEach(k => k.style.display = "");
+  const lim = box.getBoundingClientRect().bottom;
   kids.forEach(k => { if (k.getBoundingClientRect().bottom > lim + 1) k.style.display = "none"; });
   for (let i = kids.length - 1; i >= 0 && (kids[i].style.display === "none" || kids[i].classList.contains("dh")); i--) kids[i].style.display = "none";
-}
-// Einfacher ICS-Parser (ohne Serientermine – dafür besser die Apps-Script-Variante nutzen)
-function parseICS(txt){
-  const lines = txt.replace(/\r?\n[ \t]/g, "").split(/\r?\n/), out = []; let ev = null;
-  const dt = v => { const m = v.match(/(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z)?)?/); if (!m) return null;
-    if (!m[4]) return new Date(+m[1], m[2]-1, +m[3]);
-    return m[7] ? new Date(Date.UTC(+m[1], m[2]-1, +m[3], +m[4], +m[5], +m[6])) : new Date(+m[1], m[2]-1, +m[3], +m[4], +m[5], +m[6]); };
-  for (const l of lines) {
-    if (l === "BEGIN:VEVENT") ev = {};
-    else if (l === "END:VEVENT") { if (ev.start) { ev.end = ev.end || new Date(ev.start.getTime() + (ev.allDay ? 864e5 : 36e5)); out.push(ev); } ev = null; }
-    else if (ev) { const i = l.indexOf(":"), k = l.slice(0, i), v = l.slice(i + 1);
-      if (k.startsWith("SUMMARY")) ev.title = v.replace(/\\([,;\\])/g, "$1").replace(/\\n/gi, " ");
-      else if (k.startsWith("DTSTART")) { ev.start = dt(v); ev.allDay = /VALUE=DATE(?!-)/.test(k) || v.length === 8; }
-      else if (k.startsWith("DTEND")) ev.end = dt(v); }
-  }
-  return out;
 }
 
 /* ---------- Strava ---------- */
@@ -504,51 +688,47 @@ const SPORT = {
   Ride: ["Radfahrt", "ride"], VirtualRide: ["Indoor-Rad", "ride"], MountainBikeRide: ["MTB", "ride"], GravelRide: ["Gravel", "ride"], EBikeRide: ["E-Bike", "ride"],
   Swim: ["Schwimmen", "swim"], WeightTraining: ["Krafttraining", "gym"], Workout: ["Training", "gym"], Yoga: ["Yoga", "gym"],
 };
-const SP = {
-  run: '<circle cx="14" cy="4.5" r="1.8"/><path d="M8 21l3-6 3 2 1 4M9.5 10.5l3-3 3 3 2.5 1M12.5 7.5L11 13"/><path d="M6 12l3.5-1.5"/>',
-  walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6 3 3v3M9 12l3-4 3 3 2 1M12 8l-1 7"/>',
-  ride: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7h-7M13 5h2.5"/>',
-  swim: '<path d="M2 18c2 0 2-1.5 4-1.5S8 18 10 18s2-1.5 4-1.5S16 18 18 18s2-1.5 4-1.5"/><circle cx="16" cy="7" r="1.8"/><path d="M5 14l5-5 3 2 3 3"/>',
-  gym: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
-};
+const SPC = { run: "var(--blue)", walk: "var(--teal)", ride: "var(--teal)", swim: "var(--blue)", gym: "var(--muted)" };
 const dur = s => { const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? h + ":" + pad(m) + " h" : m + " Min."; };
-const km = m => (m / 1000).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " km";
-function renderStrava(st, note){
-  $("stNote").textContent = note || "";
-  if (!st || !st.activities) { $("acts").innerHTML = '<div class="empty">Keine Trainings</div>'; $("sweek").innerHTML = ""; return; }
+const km = m => de1(m / 1000) + " km";
+function renderStrava(st){
+  if (!st || !st.activities) { $("acts").innerHTML = '<div class="empty">Strava noch nicht verbunden</div>'; $("sweek").innerHTML = ""; return; }
   const acts = st.activities.map(a => ({ ...a, start: new Date(a.start) })).sort((a, b) => b.start - a.start);
+  STRAVA = acts; renderTraining();
   const now = new Date(), mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
   const wk = acts.filter(a => a.start >= mon);
-  $("sweek").innerHTML = '<div class="kv"><span>Diese Woche</span><b>' + wk.length + (wk.length === 1 ? " Einheit" : " Einheiten") + '</b></div>' +
-    '<div class="kv"><span>Strecke</span><b>' + km(wk.reduce((s, a) => s + (a.distance || 0), 0)) + '</b></div>' +
-    '<div class="kv"><span>Zeit</span><b>' + dur(wk.reduce((s, a) => s + (a.moving_time || 0), 0)) + "</b></div>";
+  if (!$("sweek").children.length) $("sweek").innerHTML =
+    '<div class="inner"><b id="sw1">–</b><span>Einheiten</span></div><div class="inner"><b id="sw2" style="color:var(--blue)">–</b><span>Woche</span></div><div class="inner"><b id="sw3" style="color:var(--green)">–</b><span>Zeit</span></div>';
+  count($("sw1"), wk.length);
+  count($("sw2"), wk.reduce((s, a) => s + (a.distance || 0), 0), v => km(v));
+  count($("sw3"), wk.reduce((s, a) => s + (a.moving_time || 0), 0), v => dur(v));
   const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   $("acts").innerHTML = acts.slice(0, 3).map(a => {
     const [label, ic] = SPORT[a.type] || [a.type || "Training", "gym"];
     const when = sameDay(a.start, now) ? "Heute" : sameDay(a.start, yest) ? "Gestern" : WDs[a.start.getDay()] + ", " + a.start.getDate() + "." + (a.start.getMonth() + 1) + ".";
     const main = a.distance > 0 ? km(a.distance) : dur(a.moving_time || 0);
-    let sub = a.distance > 0 ? dur(a.moving_time || 0) : "";
+    let sub = a.distance > 0 ? dur(a.moving_time || 0) : label;
     if (ic === "run" && a.distance > 0) { const p = a.moving_time / (a.distance / 1000); sub += " · " + Math.floor(p / 60) + ":" + pad(Math.round(p % 60)) + " /km"; }
-    return '<div class="act"><svg class="ico" viewBox="0 0 24 24">' + SP[ic] + '</svg><div><div class="n">' + esc(a.name || label) + '</div><div class="w">' +
-      esc(when + " · " + label) + '</div></div><div class="v">' + esc(main) + "<small>" + esc(sub) + "</small></div></div>";
+    return '<div class="act"><div class="sq sm" style="--sc:' + SPC[ic] + '">' + svg(ic) + '</div><div style="flex:1"><div class="n">' + esc(a.name || label) + '</div><div class="w">' +
+      esc(when + " · " + label) + '</div></div><div class="v num">' + esc(main) + "<small>" + esc(sub) + "</small></div></div>";
   }).join("");
 }
 function demoStrava(){
   const d = n => { const x = new Date(); x.setDate(x.getDate() - n); x.setHours(17, 30, 0, 0); return x.toISOString(); };
   return { activities: [
-    { name: "Abendlauf", type: "Run", start: d(0), distance: 8420, moving_time: 2810 },
-    { name: "Feierabendrunde", type: "Ride", start: d(1), distance: 42800, moving_time: 5940 },
-    { name: "Krafttraining", type: "WeightTraining", start: d(3), distance: 0, moving_time: 3300 },
-    { name: "Lockerer Lauf", type: "Run", start: d(5), distance: 6100, moving_time: 2150 },
+    { name: "Krafttraining Oberkörper", type: "WeightTraining", start: d(1), distance: 0, moving_time: 2900 },
+    { name: "Lockerer Lauf", type: "Run", start: d(3), distance: 7420, moving_time: 2710 },
+    { name: "Rolle Z2", type: "VirtualRide", start: d(4), distance: 31800, moving_time: 4140 },
   ] };
 }
 
 /* ---------- Spotify ---------- */
 function renderSpotify(sp){
   const pl = sp && sp.playlists;
-  $("pls").innerHTML = pl && pl.length ? pl.slice(0, 4).map(p => '<div class="pl"><span>' + esc(p.name) + "</span><span>" + (p.tracks != null ? esc(p.tracks) + " Titel" : "") + "</span></div>").join("")
+  $("pls").innerHTML = pl && pl.length ? pl.slice(0, 2).map(p => '<div class="pl"><span>' + esc(p.name) + "</span><span>" + (p.tracks != null ? esc(p.tracks) + " Titel" : "") + "</span></div>").join("")
     : '<div class="empty">Spotify noch nicht verbunden</div>';
 }
+let NP = null;
 function renderNow(n){
   const on = n && n.title;
   $("np").classList.toggle("off", !(n && n.playing));
@@ -557,21 +737,16 @@ function renderNow(n){
   NP = on && n.duration ? { p: n.progress, d: n.duration, t: performance.now(), play: !!n.playing } : null;
   if (!NP) $("np").querySelector(".pr i").style.transform = "scaleX(0)";
 }
-let NP = null;
 (function prLoop(){
   if (NP) { const p = Math.min(1, (NP.p + (NP.play ? performance.now() - NP.t : 0)) / NP.d);
     $("np").querySelector(".pr i").style.transform = "scaleX(" + p.toFixed(4) + ")"; }
   setTimeout(() => requestAnimationFrame(prLoop), 250);
 })();
-function demoSpotify(){ return { playlists: [{ name: "Laufen – Tempo", tracks: 48 }, { name: "Chill am Abend", tracks: 112 }, { name: "Deutschrap Mix", tracks: 75 }, { name: "Lieblingssongs", tracks: 320 }, { name: "Weihnachten", tracks: 64 }] }; }
-
-/* ---------- Spotify live (läuft gerade) ---------- */
+function demoSpotify(){ return { playlists: [{ name: "Laufen – Tempo", tracks: 48 }, { name: "Chill am Abend", tracks: 112 }, { name: "Lieblingssongs", tracks: 320 }] }; }
 async function loadLive(){
   if (!CONFIG.kalenderUrl || DEMO) return;
-  try {
-    const u = CONFIG.kalenderUrl + (CONFIG.kalenderUrl.includes("?") ? "&" : "?") + "was=live";
-    renderNow((await (await fetch(u)).json()).nowPlaying);
-  } catch(e){}
+  try { const u = CONFIG.kalenderUrl + (CONFIG.kalenderUrl.includes("?") ? "&" : "?") + "was=live";
+    renderNow((await (await fetch(u)).json()).nowPlaying); } catch(e){}
 }
 
 /* ---------- Feiertage (lokal berechnet) ---------- */
@@ -598,7 +773,7 @@ function renderHoliday(){
   const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const all = [...holidays(now.getFullYear()), ...holidays(now.getFullYear() + 1)].filter(h => h[1] >= t0).sort((a, b) => a[1] - b[1]);
   const [n, d] = all[0], days = Math.round((d - t0) / 864e5);
-  HOL = esc(n) + " " + (days === 0 ? "heute" : days === 1 ? "morgen" : "in " + days + " Tagen"); tick();
+  HOL = esc(n) + " " + (days === 0 ? "heute" : days === 1 ? "morgen" : "in " + days + " Tagen"); lastMin = ""; tick();
 }
 
 /* ---------- Nachrichten (tagesschau) ---------- */
@@ -606,9 +781,8 @@ let newsDirekt = false, newsVomSkript = null;
 function renderNews(list){
   const el = $("nlist");
   if (!list || !list.length) { el.innerHTML = '<div class="empty">Keine Nachrichten</div>'; return; }
-  el.innerHTML = list.slice(0, 6).map(n => '<div class="nw"><small>' + esc(n.topline || "") +
-    (n.date ? " · " + hm(new Date(n.date)) : "") + "</small><b>" + esc(n.title) + "</b></div>").join("");
-  // was nicht ganz reinpasst, ausblenden
+  el.innerHTML = list.slice(0, 5).map(n => '<div class="nw"><div class="lbl">' + esc(n.topline || "") +
+    (n.date ? " · " + hm(new Date(n.date)) : "") + "</div><b>" + esc(n.title) + "</b></div>").join("");
   const max = el.getBoundingClientRect().bottom;
   [...el.children].forEach(c => { c.style.display = c.getBoundingClientRect().bottom > max + 1 ? "none" : ""; });
 }
@@ -624,110 +798,166 @@ async function loadNews(){
 function demoNews(){ const t = Date.now(); return [
   { topline: "Wetter", title: "Glatteis in Ostbayern: Polizei warnt vor rutschigen Straßen", date: new Date(t - 9e5) },
   { topline: "Bundestag", title: "Haushalt für das kommende Jahr beschlossen", date: new Date(t - 36e5) },
-  { topline: "Fußball", title: "Bayern gewinnt Topspiel und baut Vorsprung aus", date: new Date(t - 72e5) },
-  { topline: "Weihnachten", title: "Bahn rechnet mit vollen Zügen an den Feiertagen", date: new Date(t - 1e7) }]; }
+  { topline: "Fußball", title: "Bayern gewinnt Topspiel und baut Vorsprung aus", date: new Date(t - 72e5) }]; }
 
-/* ---------- Regenradar (Deutscher Wetterdienst: Messung + Vorhersage, Karte © Esri) ---------- */
-// zeigt die aktuelle volle Stunde bis eine Stunde später (z. B. 9:00–10:00), alle 10 Min. ein Bild
-let rFrames = [], rIdx = 0, rTimer = null;
-const KZ = 8;   // Zoomstufe der Karte
-const DWD = "https://maps.dwd.de/geoserver/dwd/wms?service=WMS&version=1.3.0";
-function tileXY(lat, lon, z){ const n = Math.pow(2, z), r = lat * Math.PI / 180;
-  return [(lon + 180) / 360 * n, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n]; }
-const rScale = () => $("rmap").clientHeight / 250;   // Ausschnitt ca. 100 km hoch
-function radarLayer(cls, url){
-  const z = KZ, [fx, fy] = tileXY(CONFIG.lat, CONFIG.lon, z), cx = Math.floor(fx), cy = Math.floor(fy);
-  const lay = document.createElement("div"); lay.className = "lay " + cls;
-  lay.style.transform = "scale(" + rScale().toFixed(3) + ") translate(" + (-(fx - cx + 1) * 256) + "px," + (-(fy - cy + 1) * 256) + "px)";
-  lay.style.transformOrigin = "0 0";
-  let h = "";
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++)
-    h += '<img alt="" style="left:' + ((dx + 1) * 256) + "px;top:" + ((dy + 1) * 256) + 'px" src="' + url(cx + dx, cy + dy) + '">';
-  lay.innerHTML = h; return lay;
+/* =====================================================================
+   Training heute + Gesundheit
+   Plan aus der Trailplan-App, Erholung aus Garmin (athletedata).
+   Die Daten liegen verschlüsselt im Repo (Zweig "daten"); den Schlüssel
+   liefert nur dein Google-Skript. Ohne Schlüssel kann sie niemand lesen.
+   ===================================================================== */
+let T = null, T_ERR = "";
+async function entschluesseln(file, jwk){
+  const C = crypto.subtle;
+  const prv = await C.importKey("jwk", jwk, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]);
+  const raw = await C.decrypt({ name: "RSA-OAEP" }, prv, b64(file.k));
+  const aes = await C.importKey("raw", raw, { name: "AES-GCM" }, false, ["decrypt"]);
+  return JSON.parse(new TextDecoder().decode(await C.decrypt({ name: "AES-GCM", iv: b64(file.iv) }, aes, b64(file.d))));
 }
-// Kartenausschnitt in Web-Mercator-Metern (passend zu den Kacheln)
-function rBox(){
-  const g = $("rmap"), w = g.clientWidth, h = g.clientHeight, R = 6378137;
-  const x = CONFIG.lon * Math.PI / 180 * R, y = Math.log(Math.tan(Math.PI / 4 + CONFIG.lat * Math.PI / 360)) * R;
-  const res = 156543.034 / Math.pow(2, KZ) / rScale();
-  return { w: Math.round(w), h: Math.round(h), bbox: [x - w / 2 * res, y - h / 2 * res, x + w / 2 * res, y + h / 2 * res].map(v => v.toFixed(0)).join(",") };
-}
-function radarZeiten(){
-  const t0 = new Date(); t0.setMinutes(0, 0, 0);
-  return [0, 10, 20, 30, 40, 50, 60].map(m => new Date(t0.getTime() + m * 6e4));
-}
-function loadRadar(){
-  if (CONFIG.lat == null) return;
-  const g = $("rmap"); clearInterval(rTimer);
-  g.innerHTML = "";
-  const esri = n => (x, y) => "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/" + n + "/MapServer/tile/" + KZ + "/" + y + "/" + x;
-  g.appendChild(radarLayer("hl-d", esri("World_Dark_Gray_Base")));
-  g.appendChild(radarLayer("hl-l", esri("World_Light_Gray_Base")));
-  const b = rBox(), stamp = Math.floor(Date.now() / 3e5);
-  rFrames = radarZeiten().map(t => {
-    const l = document.createElement("div"); l.className = "lay rad wms";
-    l.innerHTML = '<img alt="" src="' + DWD + "&request=GetMap&layers=dwd:Niederschlagsradar&styles=&crs=EPSG:3857&format=image/png&transparent=true" +
-      "&bbox=" + b.bbox + "&width=" + b.w + "&height=" + b.h + "&time=" + t.toISOString().replace(".000", "") + "&v=" + stamp + '">';
-    g.appendChild(l); return { el: l, time: t };
-  });
-  g.appendChild(radarLayer("lab hl-d", esri("World_Dark_Gray_Reference")));
-  g.appendChild(radarLayer("lab hl-l", esri("World_Light_Gray_Reference")));
-  g.insertAdjacentHTML("beforeend", '<div class="dot"></div><div class="lbl">' + esc(CONFIG.ort) + '</div><div class="src">Radar: DWD · Karte © Esri</div>');
-  rIdx = 0; const step = () => {
-    rFrames.forEach((f, i) => f.el.classList.toggle("on", i === rIdx));
-    const f = rFrames[rIdx];
-    $("rtime").textContent = hm(f.time) + " Uhr" + (f.time > new Date() ? " · Vorhersage" : "");
-    rIdx = (rIdx + 1) % rFrames.length;
-  };
-  step();
-  // letztes Bild etwas länger stehen lassen
-  rTimer = setInterval(() => { if (rIdx === 0 && !rFrames.pause) { rFrames.pause = 1; return; } rFrames.pause = 0; step(); }, 900);
-}
-
-/* ---------- Schnee / Regen / Glätte: DWD-Warnungen + Vorhersage ---------- */
-let WARN = [], WX = null;
-async function loadWarnungen(){
-  if (CONFIG.lat == null || DEMO) { renderWetterlage(); return; }
+async function loadTraining(){
+  if (DEMO) { T = demoTraining(); renderTraining(); return; }
+  if (!TKEY) { renderTraining(); return; }
   try {
-    const R = 6378137, x = CONFIG.lon * Math.PI / 180 * R, y = Math.log(Math.tan(Math.PI / 4 + CONFIG.lat * Math.PI / 360)) * R, d = 500;
-    const u = DWD + "&request=GetFeatureInfo&layers=dwd:Warnungen_Gemeinden&query_layers=dwd:Warnungen_Gemeinden&crs=EPSG:3857" +
-      "&bbox=" + [x - d, y - d, x + d, y + d].map(v => v.toFixed(0)).join(",") + "&width=11&height=11&i=5&j=5&info_format=application/json&feature_count=30";
-    const j = await (await fetch(u, { cache: "no-store" })).json(), now = Date.now();
-    const seen = {};
-    WARN = (j.features || []).map(f => f.properties).filter(p => {
-      if (!p || !p.EVENT || seen[p.EVENT]) return false;
-      const on = p.ONSET ? Date.parse(p.ONSET) : 0, ex = p.EXPIRES ? Date.parse(p.EXPIRES) : Infinity;
-      if (ex < now || on > now + 3 * 36e5) return false;
-      return (seen[p.EVENT] = 1);
-    }).map(p => ({ ev: p.EVENT.charAt(0) + p.EVENT.slice(1).toLowerCase(), sev: p.SEVERITY }));
-  } catch(e){ WARN = []; }
-  renderWetterlage();
-}
-function renderWetterlage(){
-  const el = $("wlage"); if (!el) return;
-  let art = "";
-  if (WX) {
-    const now = Date.now(), H = WX; let schnee = 0, regen = 0, eis = 0;
-    H.time.forEach((t, i) => { const ts = new Date(t).getTime(); if (ts < now - 36e5 || ts > now + 2 * 36e5) return;
-      schnee += H.snowfall ? H.snowfall[i] || 0 : 0; regen += (H.rain ? H.rain[i] || 0 : 0) + (H.showers ? H.showers[i] || 0 : 0);
-      if ([56, 57, 66, 67].includes(H.weather_code[i])) eis = 1; });
-    const a = [];
-    if (eis) a.push("Glatteisregen"); if (schnee >= 0.1) a.push("Schnee"); if (regen >= 0.1) a.push("Regen");
-    art = a.length ? a.join(" & ") : "trocken";
-  }
-  const w = DEMO ? [{ ev: "Glätte" }, { ev: "Frost" }] : WARN;
-  el.innerHTML = '<span><small>2 Std.:</small> ' + esc(art || "–") + "</span>" +
-    (w.length ? '<span class="wn"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/></svg>' + esc(w.map(x => x.ev).join(", ")) + "</span>" : '<span class="ok">keine Warnung</span>');
+    const f = await (await fetch(CONFIG.trainingUrl + "?t=" + Math.floor(Date.now() / 6e4), { cache: "no-store" })).json();
+    T = await entschluesseln(f, TKEY); T_ERR = "";
+    try { localStorage.setItem("trainingStand", T.erstellt || ""); } catch(e){}
+  } catch(e){ T_ERR = "Erholungsdaten gerade nicht lesbar"; }
+  renderTraining();
 }
 
-/* ---------- Beispieldaten ---------- */
+const LV = { high: ["Gut erholt", "var(--green)"], mid: ["Etwas müde", "var(--orange)"], low: ["Kaum erholt", "var(--red)"] };
+function heuteZeile(){
+  if (!T || !T.tage || !T.tage.length) return null;
+  const rows = T.tage.filter(r => r && r.date <= dayKey(new Date()) && (r.readiness != null || r.hrv != null || r.schlafMin != null)).sort((a, b) => a.date < b.date ? -1 : 1);
+  return rows.length ? rows[rows.length - 1] : null;
+}
+// Ampel wie in der App: athletedata-Score plus eigene Warnsignale
+function level(r){
+  if (!r) return null;
+  const sig = [];
+  if (r.hrvZ != null && r.hrvZ <= -1) sig.push("HRV unter deinem Schnitt");
+  if (r.rhrZ != null && r.rhrZ >= 1) sig.push("Ruhepuls erhöht");
+  if (r.schlafScore != null && r.schlafScore < 60) sig.push("schlechte Nacht");
+  if (r.schlafMin != null && r.schlafMin < 360) sig.push("unter 6 h Schlaf");
+  const sc = r.readiness;
+  let lv = sc == null ? (sig.length >= 2 ? "low" : sig.length ? "mid" : "high") : sc >= 70 ? "high" : sc >= 50 ? "mid" : "low";
+  if (sig.length >= 3) lv = "low"; else if (sig.length >= 2 && lv === "high") lv = "mid";
+  return { lv, sc, sig };
+}
+const kindIcon = s => s.kind === "rest" ? "moon" : s.kind === "gym" ? "gym" : s.title === "Renntag" ? "flag" : s.int === "hard" ? "zap" : s.long ? "mtn" : "run";
+const kindColor = s => s.kind === "gym" ? "#8e8e93" : s.int === "hard" ? "var(--orange)" : "var(--blue)";
+const subOf = s => [s.zone, s.dur, (s.hr || "").split(" · ")[0]].filter(x => x && x !== "Pause").join(" · ");
+const ddmm = d => WDs[d.getDay()] + " " + d.getDate() + "." + (d.getMonth() + 1) + ".";
+const catOf = t => (SPORT[t] || ["", "gym"])[1];
+
+function renderTraining(){
+  const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), key = dayKey(t0);
+  const sh = T && T.schichten, notes = (T && T.notizen) || {};
+  let s = PLAN.session(t0, sh); const plan = s.title + (s.dur ? " · " + s.dur : "");
+  const c = PLAN.ctx(t0);
+  const r = heuteZeile(), L = level(r), note = notes[key];
+  const actsToday = (STRAVA || []).filter(a => sameDay(a.start, t0));
+  // passende Einheit: Kraft zu Kraft, Lauf zu Lauf/Rad/Wandern (Spaziergänge zählen nicht)
+  const match = actsToday.filter(a => s.kind === "gym" ? catOf(a.type) === "gym" : s.kind === "run" ? catOf(a.type) !== "gym" && a.type !== "Walk" : false);
+  let pill = null, title = s.title, sub = subOf(s), ic = kindIcon(s), col = kindColor(s), hint = null;
+  const lbl = WD[t0.getDay()] + (c.pre ? "" : " · " + c.ph.name + (c.rec ? " · Entlastung" : " · Woche " + c.wip));
+  if (note && (note.type === "injured" || note.type === "sick")) {
+    let end = t0; while (notes[dayKey(PLAN.addD(end, 1))] && notes[dayKey(PLAN.addD(end, 1))].type === note.type) end = PLAN.addD(end, 1);
+    const inj = note.type === "injured";
+    pill = [inj ? "Verletzt" : "Krank", "var(--red)"]; title = inj ? "Verletzungspause" : "Krank: Pause"; ic = inj ? "warn" : "therm"; col = "var(--red)";
+    sub = "Geplant: " + s.title;
+    hint = ["Pause bis " + ddmm(end), note.note ? note.note : (inj ? "Schonen, nichts erzwingen. Kein Umfang aufholen." : "Ausruhen, viel trinken, früh schlafen.")];
+  } else if (note && note.type === "rest") {
+    pill = ["Extra-Ruhetag", "var(--orange)"]; title = "Extra-Ruhetag"; ic = "moon"; col = "var(--muted)"; sub = "Geplant: " + plan;
+  } else if (match.length) {
+    const a = match[0];
+    pill = ["Erledigt", "var(--green)"];
+    hint = ["Erledigt laut Strava", [a.name, a.distance > 0 ? km(a.distance) : "", dur(a.moving_time || 0)].filter(Boolean).join(" · ")];
+  } else if (s.kind === "rest") {
+    pill = ["Ruhetag", "var(--muted)"]; sub = "Schlafen, gut essen, Beine hochlegen";
+    if (L) hint = ["Readiness " + (L.sc != null ? L.sc : "–") + " · " + LV[L.lv][0].toLowerCase(), "Ruhetag laut Plan. Morgen geht es weiter."];
+  } else if (!L) {
+    pill = ["Geplant", "var(--muted)"];
+    hint = ["Erholungsdaten fehlen", T_ERR || (TKEY || DEMO ? "Wird geladen …" : "Schlüssel im Google-Skript noch nicht eingetragen")];
+  } else if (s.title === "Renntag") {
+    pill = ["Renntag", "var(--orange)"];
+  } else if (L.lv === "high") {
+    pill = ["Wie geplant", "var(--green)"];
+    hint = ["Readiness " + (L.sc != null ? L.sc : "–") + " · gut erholt", "Geplante Einheit voll durchziehen."];
+  } else if (L.lv === "mid") {
+    pill = ["Lockerer", "var(--orange)"];
+    if (s.kind === "gym") sub += " · 1 Satz weniger";
+    else if (s.int === "hard") { title = "Lockerer Lauf"; ic = "run"; col = "var(--blue)"; sub = "Z2 · 45 min · 136–145 bpm"; }
+    else { const m = Math.max(20, PLAN.r5((s.min || 60) * 0.75)); sub = "Z2 · " + PLAN.fmtMin(m) + " · 136–145 bpm"; }
+    hint = ["Readiness " + (L.sc != null ? L.sc : "–") + " · etwas müde", "Kürzer und lockerer. Geplant: " + plan];
+  } else {
+    pill = ["Erholen", "var(--red)"]; title = "Ruhetag"; ic = "moon"; col = "var(--red)"; sub = "Geplant: " + s.title;
+    hint = ["Readiness " + (L.sc != null ? L.sc : "–") + " · kaum erholt", (L.sig.length ? L.sig.slice(0, 2).join(", ") + ". " : "") + "Heute ausruhen."];
+  }
+  if (s.sugg && !note) hint = hint || ["Spätschicht", "Ruhiger als geplant: " + s.sugg];
+  $("trLbl").textContent = lbl;
+  $("trTitle").textContent = title; $("trSub").textContent = sub;
+  const sq = $("trIcon"); sq.innerHTML = svg(ic); sq.style.setProperty("--sc", col); sq.classList.toggle("dim", ic === "moon" && col === "var(--muted)");
+  const p = $("trPill"); p.hidden = !pill; if (pill) { p.textContent = pill[0]; p.style.setProperty("--pc", pill[1]); }
+  const h = $("trHint"); h.hidden = !hint; if (hint) h.innerHTML = "<b>" + esc(hint[0]) + "</b><span>" + esc(hint[1]) + "</span>";
+  // Wochenpunkte Mo–So
+  const mon = PLAN.monday(t0);
+  $("trDots").innerHTML = [0,1,2,3,4,5,6].map(i => {
+    const d = PLAN.addD(mon, i), k = dayKey(d), n = notes[k], sp = PLAN.sessionPlain(d);
+    const did = (STRAVA || []).some(a => sameDay(a.start, d) && catOf(a.type) !== "walk");
+    const cls = (did ? "on" : n && (n.type === "injured" || n.type === "sick") ? "inj" : sp.kind === "rest" || (n && n.type === "rest") ? "rest" : "") + (k === key ? " cur" : "");
+    return '<div class="' + cls + '"><i></i>' + WDs[d.getDay()] + "<small>" + d.getDate() + ".</small></div>";
+  }).join("");
+  renderHealth(r, L);
+}
+
+function renderHealth(r, L){
+  const body = $("heBody");
+  if (!r) {
+    $("heMeta").textContent = "";
+    body.innerHTML = '<div class="empty" style="margin-top:8px">' + esc(T_ERR || (TKEY || DEMO ? "Erholungsdaten werden geladen …" : "Noch nicht verbunden: Schlüssel im Google-Skript fehlt.")) + "</div>";
+    return;
+  }
+  const st = T.erstellt ? new Date(T.erstellt) : null;
+  $("heMeta").textContent = "Garmin" + (st ? " · Stand " + (sameDay(st, new Date()) ? hm(st) : st.getDate() + "." + (st.getMonth() + 1) + ".") : "");
+  const lv = LV[L.lv], fresh = r.date === dayKey(new Date());
+  if (!$("heHero")) body.innerHTML =
+    '<div class="lbl" id="heLbl"></div><div class="herorow"><span class="hero" id="heHero">–</span><span class="unit">Readiness</span></div>' +
+    '<div class="seg" id="heSeg">' + "<i></i>".repeat(10) + "</div>" +
+    '<div class="vals">' +
+      '<div class="v">' + svg("wave") + '<span>HRV</span><b id="heHrv">–</b><em id="heHrvA"></em></div>' +
+      '<div class="v">' + svg("heart") + '<span>Ruhepuls</span><b id="heRhr">–</b><em id="heRhrA"></em></div>' +
+      '<div class="v">' + svg("bed") + '<span>Schlaf</span><b id="heSl">–</b><em id="heSlS"></em></div>' +
+    "</div>";
+  $("heLbl").textContent = (fresh ? "Letzte Nacht · " : "Stand " + r.date.slice(8, 10) + "." + r.date.slice(5, 7) + ". · ") + lv[0];
+  $("heLbl").style.color = lv[1];
+  count($("heHero"), r.readiness);
+  const on = r.readiness == null ? 0 : Math.round(r.readiness / 10);
+  [...$("heSeg").children].forEach((x, i) => x.classList.toggle("on", i < on));
+  $("heSeg").style.setProperty("--sc", lv[1]);
+  const unit = (v, u) => v == null ? "–" : v + "<small>" + u + "</small>";
+  $("heHrv").innerHTML = unit(r.hrv, "ms"); $("heHrvA").textContent = r.hrvAvg != null ? "Ø " + Math.round(r.hrvAvg) : "";
+  $("heRhr").innerHTML = unit(r.rhr, "bpm"); $("heRhrA").textContent = r.rhrAvg != null ? "Ø " + Math.round(r.rhrAvg) : "";
+  $("heSl").innerHTML = r.schlafMin == null ? "–" : Math.floor(r.schlafMin / 60) + ":" + pad(Math.round(r.schlafMin % 60)) + "<small>h</small>";
+  $("heSlS").textContent = r.schlafScore != null ? "Score " + r.schlafScore : "";
+  $("heHrv").style.color = r.hrvZ != null && r.hrvZ <= -1 ? "var(--orange)" : "";
+  $("heRhr").style.color = r.rhrZ != null && r.rhrZ >= 1 ? "var(--orange)" : "";
+  $("heSl").style.color = r.schlafScore != null && r.schlafScore < 60 ? "var(--orange)" : "";
+}
+function demoTraining(){
+  const t = new Date(), k = n => dayKey(new Date(t.getFullYear(), t.getMonth(), t.getDate() - n));
+  return { erstellt: new Date(t.getTime() - 2 * 36e5).toISOString(), notizen: {}, schichten: {},
+    tage: [{ date: k(1), readiness: 64, hrv: 49, hrvAvg: 52, hrvZ: -0.4, rhr: 52, rhrAvg: 51.8, rhrZ: 0.1, schlafMin: 431, schlafScore: 78 },
+           { date: k(0), readiness: 82, hrv: 56, hrvAvg: 52, hrvZ: 0.6, rhr: 49, rhrAvg: 51.8, rhrZ: -1.1, schlafMin: 472, schlafScore: 88 }] };
+}
+
+/* ---------- Beispieldaten (?demo) ---------- */
 function demoEvents(){
   const t = new Date(); t.setHours(0,0,0,0);
-  const at = (d, h, m, dur) => { const s = new Date(t); s.setDate(s.getDate() + d); s.setHours(h, m); return { start: s, end: new Date(s.getTime() + dur * 6e4) }; };
+  const at = (d, h, m, du) => { const s = new Date(t); s.setDate(s.getDate() + d); s.setHours(h, m); return { start: s, end: new Date(s.getTime() + du * 6e4) }; };
   return [
-    { title: "Zahnarzt", ...at(0, 9, 30, 45) },
-    { title: "Mittagessen mit Lisa", ...at(0, 12, 30, 60) },
-    { title: "Fußball-Training", ...at(0, 18, 0, 90) },
+    { title: "Zahnarzt", ...at(0, 9, 30, 45) }, { title: "Mittagessen mit Lisa", ...at(0, 12, 30, 60) },
+    { title: "Physiotherapie", ...at(0, 18, 0, 45) },
     { title: "Müll rausstellen (Gelber Sack)", start: new Date(t.getTime() + 864e5), end: new Date(t.getTime() + 2*864e5), allDay: true },
     { title: "Team-Meeting", ...at(1, 10, 0, 60) },
     { title: "Geburtstag Mama", start: new Date(t.getTime() + 3*864e5), end: new Date(t.getTime() + 4*864e5), allDay: true },
@@ -742,17 +972,16 @@ function demoWeather(){
   const iso = d => dayKey(d) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
   return {
     current: { temperature_2m: 3.4, apparent_temperature: -0.6, relative_humidity_2m: 81, weather_code: 2, wind_speed_10m: 14, is_day: 1 },
-    hourly: { time: hrs.map(iso), temperature_2m: hrs.map((d, i) => 3 + 2.5 * Math.sin((d.getHours() - 9) / 24 * 6.28)),
+    hourly: { time: hrs.map(iso), temperature_2m: hrs.map(d => 3 + 2.5 * Math.sin((d.getHours() - 9) / 24 * 6.28)),
       weather_code: hrs.map((_, i) => [2,2,3,3,61,61,3,2,1,0,0,1][i % 12]), precipitation_probability: hrs.map((_, i) => [10,10,30,50,80,70,40,20,0,0,0,10][i % 12]),
       is_day: hrs.map(d => d.getHours() >= 8 && d.getHours() < 16 ? 1 : 0) },
     daily: { time: days.map(dayKey), weather_code: [2,61,3,71,0,1,3], temperature_2m_max: [5,4,3,1,2,4,6], temperature_2m_min: [-1,1,0,-3,-5,-2,1],
-      sunrise: days.map(d => dayKey(d) + "T08:14"), sunset: days.map(d => dayKey(d) + "T15:53"), precipitation_probability_max: [20,80,40,60,0,10,30] },
+      sunrise: days.map(d => dayKey(d) + "T08:14"), sunset: days.map(d => dayKey(d) + "T16:02"), precipitation_probability_max: [20,80,40,60,0,10,30] },
   };
 }
 
 /* ---------- Status & Einbrennschutz ---------- */
 function status(s){ $("status").textContent = s; }
-// verschiebt alles minimal, damit sich bei OLED-Fernsehern nichts einbrennt
 function shift(){ $("app").style.transform = "translate(" + (Math.random() * 12 - 6) + "px," + (Math.random() * 12 - 6) + "px)"; }
 
 /* ---------- Start ---------- */
@@ -765,48 +994,38 @@ async function start(){
   }
   loadCalendar(); setInterval(loadCalendar, 5 * 6e4);
   loadLive(); setInterval(loadLive, 20 * 1000);
+  loadTraining(); setInterval(loadTraining, 10 * 6e4);
 }
-tick(); setInterval(tick, 1000);
-if (window.ResizeObserver) { const calRO = new ResizeObserver(() => fitEvents()); calRO.observe($("cal")); }
-renderHoliday();
+renderHoliday(); tick(); setInterval(tick, 1000);
+renderTraining();
 loadWeather(); setInterval(loadWeather, 15 * 6e4);
-loadRadar(); setInterval(loadRadar, 5 * 6e4);
 loadWarnungen(); setInterval(loadWarnungen, 10 * 6e4);
 loadNews(); setInterval(loadNews, 15 * 6e4);
 start();
 if (DEMO) { renderNow({ title: "Blinding Lights", artist: "The Weeknd", playing: true, progress: 95000, duration: 200000 }); }
 setInterval(shift, 2 * 6e4);
-// Vollbild: OK-Taste / Enter oder Klick. Im Vollbild schaltet OK den Modus um.
+if (window.ResizeObserver) new ResizeObserver(() => fitList($("events"))).observe($("events"));
+// Vollbild: OK-Taste / Enter oder Klick. Im Vollbild schaltet OK zwischen Auto / Tag / Nacht.
 const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 let lastMode = 0;
-function naechsterModus(){ const t = Date.now(); if (t - lastMode < 1000) return; lastMode = t;
-  setMode(MODI[(MODI.indexOf(modus) + 1) % 3], true); }
-// Mauszeiger nach 3 Sek. ohne Bewegung ausblenden
+function naechsterModus(){ const t = Date.now(); if (t - lastMode < 1000) return; lastMode = t; setMode(MODI[(MODI.indexOf(modus) + 1) % 3], true); }
 let curT; const curHide = () => { document.body.classList.add("nocur"); };
 addEventListener("mousemove", () => { document.body.classList.remove("nocur"); clearTimeout(curT); curT = setTimeout(curHide, 3000); });
 curT = setTimeout(curHide, 3000);
 function full(){ if (!isFull()) lastMode = Date.now(); const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
-  if (!document.fullscreenElement && !document.webkitFullscreenElement && f) { try { const r = f.call(d); if (r && r.catch) r.catch(() => {}); } catch(e){} } }
+  if (!isFull() && f) { try { const r = f.call(d); if (r && r.catch) r.catch(() => {}); } catch(e){} } }
 addEventListener("keydown", e => {
   if (e.key === "Enter" || e.keyCode === 13) { if (isFull()) naechsterModus(); else full(); }
-  // Pfeil hoch/runter: Automatisch → Hell → Dunkel
   const k = e.keyCode, dir = (e.key === "ArrowUp" || k === 38) ? 1 : (e.key === "ArrowDown" || k === 40) ? -1 : 0;
   if (dir) { e.preventDefault(); setMode(MODI[(MODI.indexOf(modus) + dir + 3) % 3], true); }
+  if (/^(ColorF0Red|ColorF1Green|ColorF2Yellow|ColorF3Blue|1|2|3)$/.test(e.key || "") || [403,404,405,406,49,50,51].indexOf(k) >= 0) naechsterModus();
 });
-{ const pm = new URLSearchParams(location.search).get("modus"); if (pm) setMode(pm, true); }
+{ const pm = q.get("modus"); if (pm) setMode(pm === "tag" ? "hell" : pm === "nacht" ? "dunkel" : pm, true); }
 addEventListener("click", e => {
-  const warFull = isFull(); full();
-  if (warFull && !(e.target.closest && e.target.closest("#time, #date"))) naechsterModus();
-  // Klick auf die Uhr: Automatisch → Hell → Dunkel (Pfeiltasten nimmt der TV-Browser oft selbst)
-  if (e.target.closest && e.target.closest("#time, #date")) naechsterModus();
+  const warFull = isFull(), uhr = e.target.closest && e.target.closest("#clock"); full();
+  if (warFull || uhr) naechsterModus();
 });
-// Farbtasten / Zifferntasten der Fernbedienung, falls der Browser sie durchreicht
-addEventListener("keydown", e => {
-  const k = e.key || "";
-  if (/^(ColorF0Red|ColorF1Green|ColorF2Yellow|ColorF3Blue|1|2|3)$/.test(k) || [403,404,405,406,49,50,51].indexOf(e.keyCode) >= 0)
-    naechsterModus();
-});
-const fsHint = () => { const on = !!(document.fullscreenElement || document.webkitFullscreenElement); $("fs").style.opacity = on ? 0 : 1; };
+const fsHint = () => { $("fs").style.opacity = isFull() ? 0 : 1; };
 document.addEventListener("fullscreenchange", fsHint); document.addEventListener("webkitfullscreenchange", fsHint);
 setTimeout(() => { $("fs").style.opacity = 0; }, 20000);
 setInterval(renderHoliday, 30 * 6e4);

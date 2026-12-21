@@ -24,3 +24,10 @@ Der Link zum Google-Skript kommt **nicht** in die Datei, sondern einmalig an die
 ## Einstellungen in index.html
 Ganz oben im Skript (`CONFIG`): Ort, Koordinaten, Bundesland, Nachtdimmung.
 Testansicht mit Beispieldaten: `index.html?demo`.
+
+
+## Training und Gesundheit (seit 21.12.2026)
+- Plan „Training heute“ wird direkt im Dashboard aus dem Trailplan berechnet.
+- Erholung (Readiness, HRV, Ruhepuls, Schlaf), Verletzt/Krank-Notizen und Schichten holt ein geplanter Claude-Auftrag 4× täglich aus athletedata (Garmin) und der Trailplan-App, verschlüsselt sie (`tools/training-verschluesseln.mjs`) und legt sie in den Zweig `daten`.
+- Entschlüsseln kann nur der Fernseher: Er bekommt den Schlüssel `TRAINING_SCHLUESSEL` aus deinem Google-Skript (zweite Datei „Training“, nie ins Repo).
+- Ruckelt der Fernseher, Glas-Effekt mit `?glas=aus` abschalten (`?glas=an` schaltet ihn wieder ein). Tag/Nacht erzwingen: `?modus=tag` oder `?modus=nacht`.
