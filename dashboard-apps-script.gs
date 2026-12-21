@@ -22,6 +22,10 @@
  * b) Client-ID und Client-Secret unten eintragen, "spotifyLink" ausführen, Link öffnen, erlauben.
  * c) Den Teil nach "code=" bei SPOTIFY_CODE eintragen und "spotifyVerbinden" ausführen.
  *
+ * TRAINING (optional)
+ *   Zweite Datei "Training" anlegen und dort TRAINING_SCHLUESSEL eintragen (bekommst du von Claude, nie ins Repo).
+ *   Damit kann nur dein Fernseher die verschlüsselten Garmin- und Plandaten lesen.
+ *
  * Nach jeder Code-Änderung: "Bereitstellen" → "Bereitstellungen verwalten" → Bearbeiten → "Neue Version".
  */
 const SCHLUESSEL = 'hier-ein-eigenes-passwort';
@@ -40,7 +44,8 @@ function doGet(e) {
   if (zuOft()) return json({ fehler: 'zu viele Anfragen' });
   if (p.key !== SCHLUESSEL) return json({ fehler: 'falscher Schlüssel' });
   if (p.was === 'live') return json({ nowPlaying: sicher(spotifyJetzt) });
-  return json({ events: termine(), strava: sicher(stravaTrainings), spotify: sicher(spotifyPlaylists), news: sicher(nachrichten) });
+  return json({ events: termine(), strava: sicher(stravaTrainings), spotify: sicher(spotifyPlaylists), news: sicher(nachrichten),
+    trainingKey: typeof TRAINING_SCHLUESSEL !== 'undefined' ? TRAINING_SCHLUESSEL : null });
 }
 
 /* ---------- Nachrichten (tagesschau), falls der TV sie nicht direkt laden kann ---------- */
