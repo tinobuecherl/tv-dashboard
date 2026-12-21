@@ -64,7 +64,7 @@ body.nocur,body.nocur *{cursor:none!important}
 #app{position:absolute;left:48px;top:48px;width:1824px;height:984px;display:grid;gap:24px;
   grid-template-columns:repeat(4,1fr);grid-template-rows:248px 392px 296px;
   grid-template-areas:"clock clock wx hours" "train health strava cal" "week spot news cal";
-  transition:transform 4s ease,opacity 2s ease}
+  transition:opacity 2s ease}
 #top{grid-area:1/1/2/5;display:grid;grid-template-columns:1fr 520px 520px;gap:24px}
 
 /* ================= Liquid Glass ================= */
@@ -74,7 +74,7 @@ body.nocur,body.nocur *{cursor:none!important}
   box-shadow:inset 0 1px 0 var(--hl),inset 0 -1px 0 var(--dk),var(--shadow);
   -webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);
   display:flex;flex-direction:column;
-  animation:rise .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 70ms)}
+  animation:rise .8s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 70ms)}
 @keyframes rise{from{opacity:0;transform:translateY(28px)}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card{background:var(--solid)}}
 html.noglass .card{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--solid)}
@@ -130,11 +130,11 @@ html.noglass .blob{animation:none;will-change:auto}
 #train .lbl{margin:2px 0 4px}
 #train .tt{font-size:32px;font-weight:800;letter-spacing:-.025em;line-height:1.08;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #train .tm{font-size:20px;color:var(--muted);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#train .hint{margin-top:14px;padding:12px 16px;font-size:18px;line-height:1.35;color:var(--muted)}
+#train .hint{margin-top:12px;padding:10px 16px;font-size:18px;line-height:1.35;color:var(--muted)}
 #train .hint b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:20px;margin-bottom:2px;color:var(--fg)}
 #train .hint span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.dots{display:flex;justify-content:space-between;margin-top:auto;padding:0 4px}
-.dots div{display:flex;flex-direction:column;align-items:center;gap:3px;width:44px;font-size:15px;color:var(--label);font-weight:600;line-height:1.1}
+.dots{display:flex;justify-content:space-between;margin-top:auto;padding:8px 4px 0}
+.dots div{display:flex;flex-direction:column;align-items:center;gap:9px;width:44px;font-size:15px;color:var(--label);font-weight:600;line-height:1.1}
 .dots div small{font-size:13px;font-weight:500}
 .dots i{width:16px;height:16px;border-radius:50%;background:var(--track)}
 .dots .on i{background:var(--green)}
@@ -191,8 +191,8 @@ html.noglass .blob{animation:none;will-change:auto}
 /* ================= Spotify ================= */
 #np{display:flex;align-items:center;gap:18px;padding:14px 18px;margin-bottom:8px}
 #np .eq{display:flex;align-items:flex-end;gap:5px;height:40px;width:40px;flex:none}
-#np .eq i{flex:1;height:100%;background:var(--green);border-radius:3px;transform-origin:50% 100%;will-change:transform;animation:eq .9s ease-in-out infinite alternate}
-#np .eq i:nth-child(2){animation-duration:.7s;animation-delay:-.4s}#np .eq i:nth-child(3){animation-duration:1.1s;animation-delay:-.7s}
+#np .eq i{flex:1;height:100%;background:var(--green);border-radius:3px;transform-origin:50% 100%;will-change:transform;animation:eq 1.6s ease-in-out infinite alternate}
+#np .eq i:nth-child(2){animation-duration:1.3s;animation-delay:-.6s}#np .eq i:nth-child(3){animation-duration:1.9s;animation-delay:-1.1s}
 #np.off .eq i{animation:none;transform:scaleY(.25);background:var(--track)}
 @keyframes eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
 #np .tt{font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -215,7 +215,7 @@ html.noglass .blob{animation:none;will-change:auto}
 #mode{top:20px;opacity:0}
 #fs{bottom:16px}
 #status{position:absolute;right:56px;bottom:14px;font-size:15px;color:var(--label)}
-#veil{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .5s ease-in-out;will-change:opacity}
+#veil{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .9s ease-in-out;will-change:opacity}
 .night #app{opacity:.45}
 @media (prefers-reduced-motion:reduce){.blob,.card{animation:none}}
 </style>
@@ -342,8 +342,11 @@ const deg = v => { const n = Math.round(v); return (n < 0 ? "\u2212" + (-n) : n)
 const de1 = v => v.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /* ---------- Bühne auf den Bildschirm skalieren ---------- */
-function fit(){ const s = Math.min(innerWidth / 1920, innerHeight / 1080);
-  $("stage").style.transform = "translate(" + ((innerWidth - 1920 * s) / 2) + "px," + ((innerHeight - 1080 * s) / 2) + "px) scale(" + s + ")"; }
+// Schärfer: Chromium-Browser (auch Samsung) skalieren per CSS-zoom, dann wird Schrift in echter Auflösung gezeichnet
+const ZOOM = "zoom" in document.documentElement.style && !/Firefox/i.test(navigator.userAgent);
+function fit(){ const s = Math.min(innerWidth / 1920, innerHeight / 1080), x = (innerWidth - 1920 * s) / 2, y = (innerHeight - 1080 * s) / 2, st = $("stage").style;
+  if (ZOOM) { st.zoom = s; st.left = Math.round(x) / s + "px"; st.top = Math.round(y) / s + "px"; st.transform = ""; }
+  else st.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) scale(" + s + ")"; }
 addEventListener("resize", fit); fit();
 
 /* ---------- Zahlen kurz hochzählen (nur beim ersten Anzeigen) ---------- */
@@ -413,7 +416,9 @@ function applyMode(d){
   const v = $("veil"); if (v.busy) return; v.busy = 1;
   // weicher Übergang (1 s): in die neue Grundfarbe blenden, umschalten, wieder aufblenden
   v.style.background = hell ? "#eef1f6" : "#050505"; v.style.opacity = 1;
-  setTimeout(() => { b.classList.toggle("day", hell); setTimeout(() => { v.style.opacity = 0; setTimeout(() => { v.busy = 0; }, 520); }, 40); }, 500);
+  // erst umschalten, wenn der Schleier ganz deckt; danach zwei Bilder abwarten, damit das Neuzeichnen das Aufblenden nicht ruckeln lässt
+  const raf = f => (window.requestAnimationFrame || (g => setTimeout(g, 16)))(f);
+  setTimeout(() => { b.classList.toggle("day", hell); raf(() => raf(() => setTimeout(() => { v.style.opacity = 0; setTimeout(() => { v.busy = 0; }, 950); }, 120))); }, 950);
 }
 let modeT;
 function setMode(m, show){
@@ -1000,7 +1005,8 @@ function demoWeather(){
 
 /* ---------- Status & Einbrennschutz ---------- */
 function status(s){ $("status").textContent = s; }
-function shift(){ $("app").style.transform = "translate(" + (Math.random() * 12 - 6) + "px," + (Math.random() * 12 - 6) + "px)"; }
+// Einbrennschutz: alle 2 Min. um ganze Pixel verschieben (kein Transform, sonst wird die Schrift unscharf)
+function shift(){ const a = $("app").style; a.marginLeft = Math.round(Math.random() * 12 - 6) + "px"; a.marginTop = Math.round(Math.random() * 12 - 6) + "px"; }
 
 /* ---------- Start ---------- */
 async function start(){
