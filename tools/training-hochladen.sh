@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Verschlüsselt die Trainingsdaten und legt sie in den Zweig "daten" (nur diese eine Datei).
-#   bash tools/training-hochladen.sh /tmp/training-roh.json
+#   bash tools/training-hochladen.sh /tmp/training-roh.json [Nacht-Datum]
+# Mit Nacht-Datum (JJJJ-MM-TT) steht in der Commit-Nachricht "Nacht JJJJ-MM-TT": daran erkennt der
+# geplante Auftrag, dass die Garmin-Werte dieser Nacht schon oben sind (nur das Datum, keine Werte).
 set -euo pipefail
 roh="$(realpath "$1")"
 cd "$(dirname "$0")/.."
@@ -16,6 +18,7 @@ fi
 cp /tmp/training.json "$wt/training.json"
 cd "$wt"
 git add training.json
-git commit -q -m "Trainingsdaten aktualisiert" || { echo "keine Änderung"; exit 0; }
+msg="Trainingsdaten aktualisiert"; [[ "${2:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && msg="$msg (Nacht $2)"
+git commit -q -m "$msg" || { echo "keine Änderung"; exit 0; }
 for i in 1 2 3 4; do git push -q origin HEAD:refs/heads/daten && { echo "hochgeladen"; exit 0; }; sleep $((2**i)); done
 echo "Hochladen fehlgeschlagen" >&2; exit 1
